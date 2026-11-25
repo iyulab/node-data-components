@@ -16,6 +16,7 @@ import { isImeComposing } from '@iyulab/components/dist/utilities/keyboard.js';
 import { CompositionTracker, replayInput } from '@iyulab/components/dist/utilities/composition.js';
 import { copyFromKey, isTextEntry, pasteFromKey } from '@iyulab/components/dist/utilities/clipboard.js';
 import { isFromControl } from '@iyulab/components/dist/utilities/elements.js';
+import { hasCustomState, setCustomState } from '@iyulab/components/dist/utilities/customState.js';
 // The date cell editor (registers `u-date-picker`).
 import '@iyulab/components/dist/components/date-picker/UDatePicker.js';
 // The pager — the same `u-pagination` a list uses on its own, so a table's pager and a page's pager are one component.
@@ -357,7 +358,7 @@ export class URichTable extends LitElement {
     this._measureTableNeed();
     this._noteCardFallback();
     if ((changed as PropertyValues).has('selectedIds')) {
-      this._internals?.states?.[this.selectedIds.size > 0 ? 'add' : 'delete']('selected');
+      setCustomState(this._internals, 'selected', this.selectedIds.size > 0);
     }
     // 다른 편집이 열렸으면(Enter/Tab 이 다음 셀을 편집) 그 편집기가 포커스를 갖는다.
     if (this._focusCellAfterUpdate && !this.editingCell) this._focusFocusedCell();
@@ -1807,13 +1808,9 @@ export class URichTable extends LitElement {
   }
 }
 
-/** `u-date-picker` publishes its calendar state as `:state(open)`. Engines without `:state()` say no. */
+/** `u-date-picker` publishes its calendar state as `:state(open)` (`--open` on Chromium below 125). Engines without states say no. */
 function calendarOpen(picker: Element): boolean {
-  try {
-    return picker.matches(':state(open)');
-  } catch {
-    return false;
-  }
+  return hasCustomState(picker, 'open');
 }
 
 /**

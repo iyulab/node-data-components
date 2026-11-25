@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- `u-rich-table` no longer throws `SyntaxError ... must start with '--'` when rows are selected on Chrome and Edge 90–124, which
+  refuse a plain custom-state name. `:state(selected)` is published through the new `setCustomState` helper of
+  `@iyulab/components` (as `--selected` there), and Escape inside an open date-picker calendar is left to the calendar on those
+  engines too (the open state is read through `hasCustomState`). Needs `@iyulab/components` 3.3.0 or later; behaviour on
+  Chrome and Edge 125+, Firefox and Safari is unchanged.
+
 ## [0.58.0] - 2026-11-18
 
 ### Fixed
