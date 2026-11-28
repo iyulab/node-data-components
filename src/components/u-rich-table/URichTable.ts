@@ -935,11 +935,19 @@ export class URichTable extends LitElement {
       const stored = this.validationErrors.get(this._errorKey(row, rowIdx, colIdx));
       const validationError = typeof stored === 'function' ? stored() : stored;
       if (col.type === 'select' && col.options) {
+        const shown = String(value ?? '');
         return html`
           <td>
-            <select class="cell-edit-input" aria-label=${col.label} @change=${this._onCellEditConfirm} @keydown=${this._onEditKeyDown}>
-              ${col.options.map(o => html`<option value=${o.value} ?selected=${o.value === String(value)}>${o.label}</option>`)}
+            <select class="cell-edit-input ${validationError ? 'invalid' : ''}" aria-label=${col.label}
+              aria-invalid=${validationError ? 'true' : nothing}
+              @change=${this._onSelectEditorChange}
+              @keydown=${this._onEditKeyDown}
+              @blur=${() => this._onEditorBlur(rowIdx, colIdx)}>
+              <!-- A value no option holds shows nothing chosen: otherwise the first option looks chosen and picking it is no change. -->
+              ${col.options.some(o => o.value === shown) ? nothing : html`<option value=${shown} selected disabled hidden></option>`}
+              ${col.options.map(o => html`<option value=${o.value} ?selected=${o.value === shown}>${o.label}</option>`)}
             </select>
+            ${validationError ? html`<div class="validation-error">${validationError}</div>` : ''}
           </td>
         `;
       }
@@ -1310,7 +1318,8 @@ export class URichTable extends LitElement {
         return;
       }
       input?.focus();
-      input?.select();
+      // `<select>` 편집기에는 전체 선택이 없다.
+      if (input instanceof HTMLInputElement) input.select();
     });
   }
 
@@ -1327,6 +1336,12 @@ export class URichTable extends LitElement {
     setTimeout(() => {
       if (this.editingCell === cell) this._onCellEditConfirm();
     });
+  };
+
+  /** The select editor's `change` — the chosen option becomes the edited value, then the edit is confirmed. */
+  private _onSelectEditorChange = (e: Event): void => {
+    this.editValue = (e.target as HTMLSelectElement).value;
+    this._onCellEditConfirm();
   };
 
   private _onEditKeyDown(e: KeyboardEvent): void {
@@ -1399,7 +1414,9 @@ export class URichTable extends LitElement {
     }
 
     // 빈 칸을 빈 채로 두고 나간 것은 변경이 아니다(`null`/`undefined` 셀의 편집 상자는 '' 로 시작한다).
-    if (newValue === '' && (oldValue == null || oldValue === '')) {
+    // select 편집기의 값은 글자다 — 처음 값의 글자 그대로면 고른 것이 없는 것이다(숫자·불리언 셀을 글자로 바꿔 알리지 않는다).
+    const untouched = col.type === 'select' && newValue === String(oldValue ?? '');
+    if (untouched || (newValue === '' && (oldValue == null || oldValue === ''))) {
       this.editingCell = null;
       this.editValue = '';
       return;

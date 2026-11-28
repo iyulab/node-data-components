@@ -4,6 +4,13 @@
 
 ### Fixed
 
+- **Choosing a value in a `u-rich-table` `select` cell editor now changes the cell.** The editor confirmed with the value it
+  was opened with, so picking another option closed it and the cell stayed as before, with no `row-update`. The chosen option is
+  now the new value and `row-update` is sent once. Related, in the same editor: opening it no longer throws
+  `TypeError: input?.select is not a function`; a value the validator rejects stays in the editor with its message (as in the text
+  and date editors); a cell whose value matches no option starts with nothing chosen, so the first option can be picked too;
+  moving focus away closes the editor; and an editor left untouched no longer reports a number or boolean cell as changed to text.
+  A workaround that writes the editor's value from a `change` listener can be removed.
 - `u-rich-table` no longer throws `SyntaxError ... must start with '--'` when rows are selected on Chrome and Edge 90–124, which
   refuse a plain custom-state name. `:state(selected)` is published through the new `setCustomState` helper of
   `@iyulab/components` (as `--selected` there), and Escape inside an open date-picker calendar is left to the calendar on those
