@@ -64,9 +64,7 @@ describe.each(['table', 'cards'] as const)('u-rich-table 행 작업 비활성 (%
     await userEvent.keyboard(' ');
     await wait();
     expect(seen).toEqual([]);
-    // the reason tooltip is still open above the focused button and covers the row above it — Escape dismisses it
-    await userEvent.keyboard('{Escape}');
-    await wait(300);
+    // the reason tooltip stays open while the focus does, above the row it covers — the click still reaches that row
     await userEvent.click(buttons('Edit')[0]);
     expect(seen).toEqual(['row-edit']);
   });
@@ -79,6 +77,8 @@ describe.each(['table', 'cards'] as const)('u-rich-table 행 작업 비활성 (%
     expect(tip.open).toBe(true);
     expect(tip.textContent).toContain('Edit');
     expect(tip.textContent).toContain(REASON);
+    // a non-interactive tooltip lets pointer events through — give it them back to hit-test whether it is clipped
+    tip.style.pointerEvents = 'auto';
     const box = tip.getBoundingClientRect();
     const hit = el.shadowRoot!.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
     expect(tip.contains(hit) || hit === tip, '표의 넘침에 잘리지 않는다').toBe(true);
