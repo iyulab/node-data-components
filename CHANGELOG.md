@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **The default Korean loading message is «불러오는 중...»** (was «로딩 중...»), the wording the other packages use. Set
+  `loadingMessage` to keep another one.
+
 ## [0.58.1] - 2026-11-28
 
 ### Fixed

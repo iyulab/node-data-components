@@ -74,7 +74,7 @@ messages.register('en', {
 
 messages.register('ko', {
   empty: '데이터가 없습니다',
-  loading: '로딩 중...',
+  loading: '불러오는 중...',
   filterPlaceholder: '필터...',
   filterAll: '전체',
   addRow: '+ 새 행',

@@ -120,7 +120,7 @@ table.data = rows.map(r => ({ ...r, _id: r.userId }));
 |------|------|--------|
 | `emptyMessage` | `string` | `'데이터가 없습니다'` |
 | `noMatchingMessage` | `string` | `'일치하는 항목 없음'` — `data-mode="client"` 에서 데이터는 있는데 걸러낸 결과가 빌 때 |
-| `loadingMessage` | `string` | `'로딩 중...'` |
+| `loadingMessage` | `string` | `'불러오는 중...'` |
 | `filterPlaceholder` | `string` | `'필터...'` |
 | `filterAllLabel` | `string` | `'전체'` |
 | `addRowLabel` | `string` | `'+ 새 행'` |
