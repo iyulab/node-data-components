@@ -79,6 +79,10 @@ export interface RowAction {
   label: string;
   /** 버튼에 표시할 아이콘/기호. 생략하면 label의 첫 글자를 쓴다 */
   icon?: string;
+  /** 이 행에서 이 동작을 막는다. 막힌 단추는 `aria-disabled` 라 초점은 받고, 눌러도 이벤트를 내지 않는다 */
+  disabled?: (row: Record<string, unknown>) => boolean;
+  /** 막은 이유 — `disabled` 가 참인 행에서만 읽는다. 호버 · 초점에 도움말로 보이고 접근성 설명이 된다 */
+  disabledReason?: (row: Record<string, unknown>) => string | undefined;
 }
 
 export interface CellPosition {

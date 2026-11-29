@@ -248,6 +248,8 @@ interface RowAction {
   event: string;   // 클릭 시 dispatch할 커스텀 이벤트 이름
   label: string;   // 버튼 라벨(접근 가능한 이름으로도 쓰입니다)
   icon?: string;   // 버튼에 표시할 아이콘/기호. 생략하면 label의 첫 글자
+  disabled?: (row) => boolean;                  // 이 행에서 이 동작을 막는다
+  disabledReason?: (row) => string | undefined; // 막은 이유 — disabled 가 참인 행에서만 읽는다
 }
 ```
 
@@ -258,6 +260,16 @@ table.rowActions = [
 ];
 table.addEventListener('row-edit', (e) => editRow(e.detail.row));
 table.addEventListener('row-archive', (e) => archiveRow(e.detail.row));
+```
+
+막힌 단추는 `aria-disabled` 라 격자의 화살표 이동이 닿고, 눌러도 이벤트를 내지 않습니다. `disabledReason` 을 주면 호버 ·
+초점에 이름과 이유가 도움말로 보이고 접근성 설명이 됩니다:
+
+```typescript
+table.rowActions = [
+  { event: 'row-edit', label: 'Edit', icon: '✎',
+    disabled: (row) => row.posted, disabledReason: () => 'Posted documents cannot be edited' },
+];
 ```
 
 각 액션은 `{ detail: { row } }`(bubbles·composed)로 자기 `event` 이름의 커스텀 이벤트만

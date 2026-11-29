@@ -5,6 +5,7 @@ import { rowKeyOf, type RowKey } from '../../utilities/row-key.js';
 import { html, svg, LitElement, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { isTemplateResult } from 'lit/directive-helpers.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { richTableStyles } from './styles.js';
 import type { ColumnDef, CellPosition, SortCriteria, RichTableFilters, RichTableFilterModel, RowAction, RichTableEventMap, RowActionEventDetail } from './types.js';
 import { effectiveAlign } from './types.js';
@@ -812,8 +813,7 @@ export class URichTable extends LitElement {
             ${this.expandable ? html`<button type="button" class="expand-button" aria-expanded=${isExpanded ? 'true' : 'false'}
               aria-label=${messages.text(isExpanded ? 'collapseRow' : 'expandRow')}
               @click=${() => this._onExpandToggle(row, rowId)}>${isExpanded ? '▼' : '▶'}</button>` : nothing}
-            ${(this.rowActions ?? []).map(action => html`<button type="button" class="row-action" title=${action.label} aria-label=${action.label}
-              @click=${() => this._onRowAction(action, row)}>${action.icon ?? action.label.charAt(0)}</button>`)}
+            ${(this.rowActions ?? []).map(action => this._renderRowAction(action, row))}
             ${this.deletable ? html`<button type="button" class="row-delete" aria-label=${messages.text('deleteRow')}
               title=${messages.text('deleteRow')} @click=${() => this._onRowDelete(row)}>${DELETE_ICON}</button>` : nothing}
           </div>` : nothing}
@@ -899,10 +899,7 @@ export class URichTable extends LitElement {
             tabindex=${this._isTabStop(rowIdx, this._actionsCol) ? '0' : '-1'}
             @focusin=${() => this._onCellFocus(rowIdx, this._actionsCol)}
             @keydown=${this._onActionsKeyDown}>
-            ${(this.rowActions ?? []).map(action => html`
-              <button type="button" class="row-action" tabindex="-1" title=${action.label} aria-label=${action.label}
-                @click=${() => this._onRowAction(action, row)}>${action.icon ?? action.label.charAt(0)}</button>
-            `)}
+            ${(this.rowActions ?? []).map(action => this._renderRowAction(action, row, '-1'))}
             ${this.deletable ? html`<button type="button" class="row-delete" tabindex="-1" aria-label=${messages.text('deleteRow')}
               title=${messages.text('deleteRow')} @click=${() => this._onRowDelete(row)}>${DELETE_ICON}</button>` : ''}
           </td>` : ''}
@@ -919,6 +916,22 @@ export class URichTable extends LitElement {
         ` : ''}
       `;
     });
+  }
+
+  /**
+   * 행 작업 단추 하나. 막힌 동작은 네이티브 `disabled` 가 아니라 `aria-disabled` — 격자의 화살표 이동과 이유 도움말이
+   * 닿아야 한다. 이유가 있으면 단추를 감싼 상자에 도움말(이름 + 이유)을 건다.
+   */
+  private _renderRowAction(action: RowAction, row: Record<string, unknown>, tabindex?: string): TemplateResult {
+    const disabled = action.disabled?.(row) ?? false;
+    const reason = disabled ? action.disabledReason?.(row) || undefined : undefined;
+    const button = html`<button type="button" class="row-action" tabindex=${ifDefined(tabindex)}
+      title=${ifDefined(reason ? undefined : action.label)} aria-label=${action.label}
+      aria-disabled=${ifDefined(disabled ? 'true' : undefined)} aria-description=${ifDefined(reason)}
+      @click=${() => this._onRowAction(action, row)}>${action.icon ?? action.label.charAt(0)}</button>`;
+    return reason
+      ? html`<span class="action-slot">${button}<u-tooltip strategy="fixed" placement="top" shift><div>${action.label}</div><div>${reason}</div></u-tooltip></span>`
+      : button;
   }
 
   private _renderCell(
@@ -1503,6 +1516,7 @@ export class URichTable extends LitElement {
   }
 
   private _onRowAction(action: RowAction, row: Record<string, unknown>): void {
+    if (action.disabled?.(row)) return;
     // 이름을 소비자가 정한다(`RowAction.event`) — 맵 밖이라 `_emit` 이 아니다. detail 은 `RowActionEventDetail`.
     this.dispatchEvent(new CustomEvent<RowActionEventDetail>(action.event, { detail: { row }, bubbles: true, composed: true }));
   }

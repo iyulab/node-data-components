@@ -542,8 +542,26 @@ export const richTableStyles = css`
     padding: 0 3px;
   }
 
-  .row-action + .row-action {
+  .row-action + .row-action,
+  .row-action + .action-slot,
+  .action-slot + .row-action,
+  .action-slot + .action-slot {
     margin-inline-start: 4px;
+  }
+
+  .action-slot {
+    display: inline-flex;
+  }
+
+  .row-action[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  @media (forced-colors: active) {
+    .row-action[aria-disabled='true'] {
+      opacity: 1;
+      color: GrayText;
+    }
   }
 
   .row-error-cell {

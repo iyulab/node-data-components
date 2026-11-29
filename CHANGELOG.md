@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- **A row action can be disabled per row, and say why.** `RowAction.disabled(row)` keeps the button focusable
+  (`aria-disabled`) while it emits nothing; `RowAction.disabledReason(row)` shows the name and the reason as a tooltip on
+  hover and focus and makes the reason its accessible description.
+
 ### Changed
 
 - **The default Korean loading message is «불러오는 중...»** (was «로딩 중...»), the wording the other packages use. Set
