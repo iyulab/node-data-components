@@ -67,6 +67,23 @@ export const styles = css`
     color: var(--u-danger-color, #D32F2F);
     font-size: 0.875rem;
   }
+  /* 지속하는 live region 이라 항상 그려 둔다 — 비어 있으면 자리를 차지하지 않는다(display: none 으로 접으면 켜질 때 낭독되지 않는다). */
+  .dialog-error:empty {
+    padding: 0;
+    margin: 0;
+  }
+
+  /* 눈에는 보이지 않고 보조기술에만 읽히는 상태 줄. */
+  .status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 
   .dialog-search {
     display: flex;

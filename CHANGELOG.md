@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **`u-record-picker` tells assistive technology when a search found nothing or failed.** The inline field's results list closes when nothing is found, and the failure line inside it only appeared — neither was read aloud. A status line that is always in the page (invisible, a one-pixel box) now says *No matching item* or *Search failed* and is empty again when the next search starts; the dialog's error line is likewise always in the page and announced. Nothing is added to what a sighted user sees.
+
 ## [0.59.0] - 2026-11-30
 
 ### Added

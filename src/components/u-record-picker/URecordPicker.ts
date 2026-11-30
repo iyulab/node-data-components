@@ -77,6 +77,8 @@ export class URecordPicker extends UFormControlElement<string> {
   @state() private listOpen = false;
   private readonly listId = `u-record-picker-list-${++pickerId}`;
   @state() private error = false;
+  /** 마지막 검색이 끝났는데 결과가 없다 — 목록이 닫혀 화면에는 아무것도 뜨지 않으니 보조기술에만 알린다. */
+  @state() private noResults = false;
 
   private inlineDebounceTimer?: number;
   private inlineSearchSeq = 0;
@@ -168,6 +170,9 @@ export class URecordPicker extends UFormControlElement<string> {
         </div>
       </u-field>
 
+      <!-- 검색 상태 알림 — 목록(팝오버) 안의 글은 «나타나는» 것이라 낭독되지 않는다. 지속하는 live region 이 알린다(u-select 의 상태 줄과 같다). 눈에는 아무것도 더하지 않는다. -->
+      <div class="status" role="status">${this.loading ? '' : this.error ? messages.text('pickerSearchError') : this.noResults ? messages.text('noMatch') : ''}</div>
+
       <u-popover part="popover" role="listbox" id=${this.listId} for=".container" trigger="manual"
         strategy="fixed" placement="bottom-start" offset="1"
         @show=${() => { this.listOpen = true; }}
@@ -198,9 +203,7 @@ export class URecordPicker extends UFormControlElement<string> {
             @input=${this.handleDialogSearchInput}
           />
         </div>
-        ${this.dialogError
-          ? html`<div class="dialog-error">${messages.text('pickerSearchError')}</div>`
-          : ''}
+        <div class="dialog-error" role="status">${this.dialogError ? messages.text('pickerSearchError') : ''}</div>
         <div class="dialog-table-wrap">
           <!-- 조회 표의 좁은 화면은 이 컴포넌트가 정한다 — 앱은 안쪽 표에 닿지 못한다: 휴대폰에서는 카드(행 열기 = 고르기). -->
           <u-rich-table
@@ -256,11 +259,13 @@ export class URecordPicker extends UFormControlElement<string> {
     const seq = ++this.inlineSearchSeq;
     this.loading = true;
     this.error = false;
+    this.noResults = false;
     this.popoverEl?.show(this.containerEl!);
     try {
       const results = await this.search(query);
       if (seq !== this.inlineSearchSeq) return; // superseded by a newer keystroke
       this.items = results;
+      this.noResults = results.length === 0;
       await this.updateComplete;
       if (results.length > 0) {
         this.popoverEl?.show(this.containerEl!);
@@ -284,6 +289,7 @@ export class URecordPicker extends UFormControlElement<string> {
     const changed = this.value !== item.id;
     this.value = item.id;
     this.items = [];
+    this.noResults = false;
     this.popoverEl?.hide();
     if (changed) this.emitChange();
   }
