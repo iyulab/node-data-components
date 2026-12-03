@@ -12,7 +12,7 @@
 ### Changed
 
 - **The actions column stays in view while a table scrolls sideways.** When the columns do not fit, the actions column is
-  pinned to the end edge; a table that fits looks as before. Needs `@iyulab/components` with `u-menu-button`.
+  pinned to the end edge; a table that fits looks as before. Needs `@iyulab/components` 3.8.0 or later (`u-menu-button`).
 
 ## [0.59.1] - 2026-11-30
 
