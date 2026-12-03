@@ -443,6 +443,12 @@ export const richTableStyles = css`
     text-align: center;
   }
 
+  /* 앞세운 글자 단추 + «⋯» — 한 줄에 둔다. */
+  .actions-cell.with-primary {
+    width: var(--dc-actions-width, ${SPECIAL_COLUMN_PX.actionsMenu}px);
+    white-space: nowrap;
+  }
+
   .new-row td {
     padding: 4px 8px;
     background: var(--u-success-bg-color, #E8F5E9);
@@ -551,6 +557,68 @@ export const richTableStyles = css`
 
   .action-slot {
     display: inline-flex;
+  }
+
+  .row-action.row-primary {
+    padding: 0 8px;
+    border: 1px solid var(--u-border-color, #E0E0E0);
+    color: var(--u-primary-color, #1976D2);
+    white-space: nowrap;
+  }
+
+  .row-primary + .row-primary,
+  .row-primary + .action-slot,
+  .row-primary + u-menu-button,
+  .action-slot + u-menu-button {
+    margin-inline-start: 4px;
+  }
+
+  /* 가로로 넘치는 표의 작업 열은 끝에 붙는다 — 밀려 나간 작업 단추는 누를 수 없다. 붙은 칸은 밑으로 지나가는 칸이
+     비치지 않게 행의 상태마다 불투명한 면을 갖는다. 열린 메뉴 · 이유 도움말이 있는 칸은 이웃 줄의 붙은 칸과 머리 줄
+     위로 올린다(붙은 칸은 저마다 쌓임 맥락이다). */
+  .table-wrap.x-overflow thead th {
+    z-index: 2;
+  }
+  .table-wrap.x-overflow .pinned-end {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 1;
+    background: var(--u-bg-color, #FFFFFF);
+    box-shadow: inset 1px 0 0 var(--u-border-color, #E0E0E0);
+  }
+  .table-wrap.x-overflow thead th.pinned-end {
+    z-index: 3;
+    background: var(--u-bg-color-raised, #FAFAFA);
+    box-shadow: inset 0 -2px 0 var(--u-border-color, #E0E0E0), inset 1px 0 0 var(--u-border-color, #E0E0E0);
+  }
+  :host(:dir(rtl)) .table-wrap.x-overflow .pinned-end {
+    box-shadow: inset -1px 0 0 var(--u-border-color, #E0E0E0);
+  }
+  :host(:dir(rtl)) .table-wrap.x-overflow thead th.pinned-end {
+    box-shadow: inset 0 -2px 0 var(--u-border-color, #E0E0E0), inset -1px 0 0 var(--u-border-color, #E0E0E0);
+  }
+  /* 행 상태의 색은 바탕 위에 «겹친다» — 테마가 반투명 색을 줘도 칸은 불투명하다. */
+  .table-wrap.x-overflow tbody tr:hover > td.pinned-end {
+    background-image: linear-gradient(var(--u-bg-color-hover, #F5F5F5), var(--u-bg-color-hover, #F5F5F5));
+  }
+  .table-wrap.x-overflow tbody tr.selected > td.pinned-end {
+    background-image: linear-gradient(var(--u-primary-bg-color, #E3F2FD), var(--u-primary-bg-color, #E3F2FD));
+  }
+  .table-wrap.x-overflow tbody tr.editing > td.pinned-end {
+    background-image: linear-gradient(var(--u-yellow-0, #FFFDE7), var(--u-yellow-0, #FFFDE7));
+  }
+  .table-wrap.x-overflow tbody tr.error > td.pinned-end {
+    background-image: linear-gradient(var(--u-danger-bg-color, #FFEBEE), var(--u-danger-bg-color, #FFEBEE));
+  }
+  .table-wrap.x-overflow tbody tr.filter-row > td.pinned-end {
+    background-image: linear-gradient(var(--u-bg-color-raised, #FAFAFA), var(--u-bg-color-raised, #FAFAFA));
+  }
+  .table-wrap.x-overflow tbody tr.new-row > td.pinned-end {
+    background-image: linear-gradient(var(--u-success-bg-color, #E8F5E9), var(--u-success-bg-color, #E8F5E9));
+    opacity: 1;
+  }
+  .table-wrap.x-overflow tbody td.pinned-end:has(u-menu-button[open], u-tooltip[open]) {
+    z-index: 4;
   }
 
   .row-action[aria-disabled='true'] {

@@ -68,9 +68,9 @@ export interface ColumnDef {
 }
 
 /**
- * 액션 셀(행 우측 끝)에 렌더할 커스텀 액션 하나. `URichTable.rowActions` 로 배열을
- * 주면 이 목록이 행 끝에 그려진다(`deletable` 이면 그 뒤에 삭제 버튼) —
- * `rowActions` 를 주지 않으면 종전 동작 그대로다(하위호환).
+ * 액션 셀(행 끝)에 렌더할 커스텀 액션 하나. `URichTable.rowActions` 로 배열을 주면 이 목록이 행 끝에 그려진다
+ * (`deletable` 이면 그 뒤에 삭제). 어느 동작이든 `primary` 를 선언하면 앞세운 동작은 글자 단추로, 나머지와 삭제는
+ * «⋯» 메뉴로 접힌다 — 선언이 없으면 단추를 나란히 그린다. 표가 가로로 넘치면 이 열은 끝에 붙는다.
  */
 export interface RowAction {
   /** 클릭 시 dispatch할 커스텀 이벤트 이름(예: 'row-edit', 'row-archive') */
@@ -79,6 +79,13 @@ export interface RowAction {
   label: string;
   /** 버튼에 표시할 아이콘/기호. 생략하면 label의 첫 글자를 쓴다 */
   icon?: string;
+  /** 이 행에 이 동작이 있는가. 거짓이면 그리지 않는다 — 뜻이 없는 동작은 감추고, 지금 못 하는 동작은 `disabled` 로 둔다 */
+  show?: (row: Record<string, unknown>) => boolean;
+  /**
+   * 앞세울 동작 — 글자 단추(`label`)로 밖에 둔다. 행의 상태에 따라 앞세울 동작이 바뀌면 같은 자리에 `show` 로 갈라진
+   * `primary` 동작 여럿을 둔다
+   */
+  primary?: boolean;
   /** 이 행에서 이 동작을 막는다. 막힌 단추는 `aria-disabled` 라 초점은 받고, 눌러도 이벤트를 내지 않는다 */
   disabled?: (row: Record<string, unknown>) => boolean;
   /** 막은 이유 — `disabled` 가 참인 행에서만 읽는다. 호버 · 초점에 도움말로 보이고 접근성 설명이 된다 */

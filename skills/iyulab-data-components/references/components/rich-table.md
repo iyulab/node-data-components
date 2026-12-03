@@ -412,6 +412,10 @@ Set `rowActions` for your own buttons:
 | `event` | `string` | Custom event name dispatched on click (`{ detail: { row } }`, bubbles + composed) |
 | `label` | `string` | Button label, also used as the accessible name |
 | `icon` | `string` | Symbol shown on the button — defaults to `label`'s first character |
+| `show` | `(row) => boolean` | `false` leaves the action out of that row |
+| `primary` | `boolean` | Draw it as a text button; the other actions and delete fold into a «⋯» menu |
+| `disabled` | `(row) => boolean` | Blocks the action in that row; it stays reachable and emits nothing |
+| `disabledReason` | `(row) => string \| undefined` | Why — a tooltip and accessible description on the blocked action |
 
 ```ts
 table.rowActions = [
@@ -423,6 +427,21 @@ table.addEventListener('row-edit', (e) => editRow(e.detail.row));
 
 Each action fires only its own `event` — none of them fall back to `row-delete`. Add
 `deletable` if you also want the built-in delete button; it goes after your actions.
+
+Once any action is `primary`, primary actions show as text buttons and the rest — delete last — move into a «⋯» menu;
+a row with nothing to fold gets no «⋯». Use several `primary` actions split by `show` when the next step depends on the
+row's state. In the grid `ArrowUp`/`ArrowDown` still move between rows from the «⋯» button; `Enter`, `Space` or a click
+open it.
+
+```ts
+table.rowActions = [
+  { event: 'row-quote', label: 'Quote', primary: true, show: (row) => row.stage === 'new' },
+  { event: 'row-win', label: 'Win', primary: true, show: (row) => row.stage === 'quoted' },
+  { event: 'row-edit', label: 'Edit' },
+];
+```
+
+While a table scrolls sideways its actions column stays pinned to the end edge.
 
 ## Slots
 
@@ -439,6 +458,7 @@ Each action fires only its own `event` — none of them fall back to `row-delete
 | `--dc-muted-color` | Secondary text — pager caption, disabled affordances (default `--u-txt-color-weak`) |
 | `--dc-table-outline` | The `base` box's border — `none` when a surface that draws its own border holds the table (default `1px solid` `--u-border-color`) |
 | `--dc-table-radius` | The `base` box's corner radius (default `8px`) |
+| `--dc-actions-width` | Width of the actions column when a row action is `primary` (default `160px`) |
 | `--dc-icon-color` | Sort indicator, expander, row-menu icon color (default `--u-txt-color-weak`) |
 | `--dc-empty-color` | Empty-state message color (default `--u-txt-color-weak`) |
 

@@ -2,7 +2,10 @@
 import type { ColumnDef } from '../types.js';
 
 /** 표가 스스로 그리는 열의 폭(px) — 스타일과 하한 합계가 같은 값을 읽는다. */
-export const SPECIAL_COLUMN_PX = { checkbox: 40, expand: 30, actions: 60 } as const;
+export const SPECIAL_COLUMN_PX = { checkbox: 40, expand: 30, actions: 60, actionsMenu: 160 } as const;
+
+/** 글자 단추 + «⋯» 를 담는 작업 열의 폭 — 긴 라벨의 앱이 넓힌다. */
+export const ACTIONS_MENU_WIDTH = `var(--dc-actions-width, ${SPECIAL_COLUMN_PX.actionsMenu}px)`;
 
 /** 숫자는 px, 문자열은 CSS 길이 그대로 — flex-table 과 같은 어휘. */
 export const cssLength = (w: number | string | undefined): string => (typeof w === 'number' ? `${w}px` : w ?? '');
@@ -34,7 +37,7 @@ export interface ColumnLayout {
  */
 export function columnLayout(
   columns: readonly Pick<ColumnDef, 'width' | 'minWidth'>[],
-  special: { checkbox?: boolean; expand?: boolean; actions?: boolean } = {},
+  special: { checkbox?: boolean; expand?: boolean; actions?: boolean; actionsMenu?: boolean } = {},
 ): ColumnLayout {
   if (columns.length === 0) return { fixed: false };
   const fixedParts: string[] = [];
@@ -51,7 +54,7 @@ export function columnLayout(
   }
   if (floors.length === 0) return { fixed: true };
   for (const [key, on] of Object.entries(special)) {
-    if (on) fixedParts.push(`${SPECIAL_COLUMN_PX[key as keyof typeof SPECIAL_COLUMN_PX]}px`);
+    if (on) fixedParts.push(key === 'actionsMenu' ? ACTIONS_MENU_WIDTH : `${SPECIAL_COLUMN_PX[key as keyof typeof SPECIAL_COLUMN_PX]}px`);
   }
   const maxFloor = floors.length === 1 ? floors[0] : `max(${floors.join(', ')})`;
   return { fixed: true, minTableWidth: `calc(${[...fixedParts, `${floors.length} * ${maxFloor}`].join(' + ')})` };

@@ -248,6 +248,8 @@ interface RowAction {
   event: string;   // 클릭 시 dispatch할 커스텀 이벤트 이름
   label: string;   // 버튼 라벨(접근 가능한 이름으로도 쓰입니다)
   icon?: string;   // 버튼에 표시할 아이콘/기호. 생략하면 label의 첫 글자
+  show?: (row) => boolean;                      // 거짓이면 그 행에 그리지 않는다
+  primary?: boolean;                            // 글자 단추로 앞세운다 — 나머지는 «⋯» 메뉴로
   disabled?: (row) => boolean;                  // 이 행에서 이 동작을 막는다
   disabledReason?: (row) => string | undefined; // 막은 이유 — disabled 가 참인 행에서만 읽는다
 }
@@ -274,6 +276,32 @@ table.rowActions = [
 
 각 액션은 `{ detail: { row } }`(bubbles·composed)로 자기 `event` 이름의 커스텀 이벤트만
 냅니다 — `row-delete`로 새지 않습니다. 삭제도 필요하면 `deletable`을 함께 켜세요.
+
+### 앞세움과 접음 — `primary` · `show`
+
+어느 동작이든 `primary` 를 선언하면 앞세운 동작은 **글자 단추**(`label`)로 서고, 나머지 동작과 `deletable` 의 삭제는
+«⋯» 메뉴로 접힙니다. 선언이 없으면 위와 같이 아이콘 단추를 나란히 그립니다. 행의 상태에 따라 앞세울 동작이 바뀌면 `show` 로
+갈라진 `primary` 동작을 여럿 둡니다. 그 행에 접을 것이 없으면 «⋯» 도 그리지 않습니다.
+
+```typescript
+table.rowActions = [
+  { event: 'row-quote', label: 'Quote', primary: true, show: (row) => row.stage === 'new' },
+  { event: 'row-win', label: 'Win', primary: true, show: (row) => row.stage === 'quoted' },
+  { event: 'row-edit', label: 'Edit', show: (row) => row.stage !== 'won' },
+  { event: 'row-lose', label: 'Lose', disabled: (row) => row.stage === 'new', disabledReason: () => 'No quote yet' },
+];
+table.deletable = true; // 삭제는 메뉴의 마지막 항목
+```
+
+`show` 는 «이 행에 뜻이 없는 동작», `disabled` 는 «지금은 못 하는 동작» 입니다 — 앞은 감추고 뒤는 이유와 함께 남깁니다.
+메뉴에서 고른 동작도 같은 `event` 이름의 이벤트를 냅니다(메뉴의 `pick` 은 표 밖으로 나가지 않습니다). 격자에서 ↑ · ↓ 는
+«⋯» 단추에서도 행 이동이고, 메뉴는 `Enter` · `Space` · 누름으로 엽니다.
+
+### 작업 열 붙박이
+
+표가 가로로 넘치는 동안 작업 열은 **끝에 붙습니다** — 스크롤해도 작업 단추가 화면 밖으로 밀리지 않습니다. 들어가는 표의
+모습은 그대로입니다. 붙은 칸의 면은 `--u-bg-color` 와 행 상태의 색입니다. 글자 단추를 앞세우는 표의 작업 열 폭은
+`--dc-actions-width`(기본 `160px`)로 넓힙니다.
 
 ## 이벤트
 

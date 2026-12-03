@@ -23,6 +23,10 @@ import '@iyulab/components/dist/components/date-picker/UDatePicker.js';
 // The pager — the same `u-pagination` a list uses on its own, so a table's pager and a page's pager are one component.
 import '@iyulab/components/dist/components/pagination/UPagination.js';
 import '@iyulab/components/dist/components/tooltip/UTooltip.js';
+// The «⋯» menu of folded row actions.
+import '@iyulab/components/dist/components/menu-button/UMenuButton.js';
+import '@iyulab/components/dist/components/menu-item/UMenuItem.js';
+import '@iyulab/components/dist/components/divider/UDivider.js';
 import type { PageChangeDetail } from '@iyulab/components/dist/components/pagination/UPagination.js';
 import { delegate } from '@iyulab/components/dist/utilities/listenInShadow.js';
 
@@ -41,6 +45,7 @@ const ARROW_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
  * 종전 기호 `⋯` 는 «더 보기 메뉴» 를 약속하는데 누르면 곧바로 `row-delete` 를 냈다.
  */
 const DELETE_ICON = svg`<svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.5M9.2 6.5v4.5"/></svg>`;
+const MORE_ICON = svg`<svg viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="13" cy="8" r="1.4"/></svg>`;
 
 /**
  * A table for small-to-medium datasets with row-level CRUD and a selection- and filter-focused interaction.
@@ -356,6 +361,7 @@ export class URichTable extends LitElement {
   protected updated(changed: PropertyValues<this>): void {
     super.updated(changed);
     if ((changed as PropertyValues).has('stylesheets')) this._syncStylesheets();
+    this._syncOverflow();
     this._measureTableNeed();
     this._noteCardFallback();
     if ((changed as PropertyValues).has('selectedIds')) {
@@ -516,7 +522,8 @@ export class URichTable extends LitElement {
     return columnLayout(this.columns, {
       checkbox: !!this.selectable,
       expand: this.expandable,
-      actions: this._hasActionsColumn,
+      actions: this._hasActionsColumn && !this._foldsActions,
+      actionsMenu: this._hasActionsColumn && this._foldsActions,
     });
   }
 
@@ -728,7 +735,7 @@ export class URichTable extends LitElement {
                 : html`${col.label}${this._renderHeaderHint(col)}`}
             </th>
           `)}
-          ${this._hasActionsColumn ? html`<th class="actions-cell" data-cell data-row=${HEADER_ROW} data-col=${this._actionsCol} tabindex=${this._isTabStop(HEADER_ROW, this._actionsCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, this._actionsCol)}></th>` : ''}
+          ${this._hasActionsColumn ? html`<th class="actions-cell pinned-end ${this._foldsActions ? 'with-primary' : ''}" data-cell data-row=${HEADER_ROW} data-col=${this._actionsCol} tabindex=${this._isTabStop(HEADER_ROW, this._actionsCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, this._actionsCol)}></th>` : ''}
         </tr>
       </thead>
     `;
@@ -764,7 +771,7 @@ export class URichTable extends LitElement {
             ) : ''}
           </td>
         `)}
-        ${this._hasActionsColumn ? html`<td data-cell data-row=${FILTER_ROW} data-col=${this._actionsCol} tabindex=${this._isTabStop(FILTER_ROW, this._actionsCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(FILTER_ROW, this._actionsCol)}></td>` : ''}
+        ${this._hasActionsColumn ? html`<td class="pinned-end" data-cell data-row=${FILTER_ROW} data-col=${this._actionsCol} tabindex=${this._isTabStop(FILTER_ROW, this._actionsCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(FILTER_ROW, this._actionsCol)}></td>` : ''}
       </tr>
     `;
   }
@@ -813,9 +820,7 @@ export class URichTable extends LitElement {
             ${this.expandable ? html`<button type="button" class="expand-button" aria-expanded=${isExpanded ? 'true' : 'false'}
               aria-label=${messages.text(isExpanded ? 'collapseRow' : 'expandRow')}
               @click=${() => this._onExpandToggle(row, rowId)}>${isExpanded ? '▼' : '▶'}</button>` : nothing}
-            ${(this.rowActions ?? []).map(action => this._renderRowAction(action, row))}
-            ${this.deletable ? html`<button type="button" class="row-delete" aria-label=${messages.text('deleteRow')}
-              title=${messages.text('deleteRow')} @click=${() => this._onRowDelete(row)}>${DELETE_ICON}</button>` : nothing}
+            ${this._renderRowActions(row)}
           </div>` : nothing}
         </li>`;
       })}
@@ -826,7 +831,7 @@ export class URichTable extends LitElement {
   private _onCardClick(e: MouseEvent, rowIdx: number, card: HTMLElement): void {
     for (const el of e.composedPath()) {
       if (el === card) break;
-      if (el instanceof HTMLElement && el.matches('a, button, input, select, textarea, label, [role="button"]')) return;
+      if (el instanceof HTMLElement && el.matches('a, button, input, select, textarea, label, [role="button"], u-menu-button')) return;
     }
     this._fireRowActivate(rowIdx, 'click');
   }
@@ -894,14 +899,12 @@ export class URichTable extends LitElement {
             </td>
           ` : ''}
           ${this.columns.map((col, colIdx) => this._renderCell(row, rowIdx, col, colIdx))}
-          ${this._hasActionsColumn ? html`<td class="actions-cell ${this._isFocusedCell(rowIdx, this._actionsCol) ? 'focused-cell' : ''}"
+          ${this._hasActionsColumn ? html`<td class="actions-cell pinned-end ${this._foldsActions ? 'with-primary' : ''} ${this._isFocusedCell(rowIdx, this._actionsCol) ? 'focused-cell' : ''}"
             data-cell data-row=${rowIdx} data-col=${this._actionsCol}
             tabindex=${this._isTabStop(rowIdx, this._actionsCol) ? '0' : '-1'}
             @focusin=${() => this._onCellFocus(rowIdx, this._actionsCol)}
-            @keydown=${this._onActionsKeyDown}>
-            ${(this.rowActions ?? []).map(action => this._renderRowAction(action, row, '-1'))}
-            ${this.deletable ? html`<button type="button" class="row-delete" tabindex="-1" aria-label=${messages.text('deleteRow')}
-              title=${messages.text('deleteRow')} @click=${() => this._onRowDelete(row)}>${DELETE_ICON}</button>` : ''}
+            @keydown=${this._actionsKeys}>
+            ${this._renderRowActions(row, '-1')}
           </td>` : ''}
         </tr>
         ${isExpanded && this.detailRenderer ? html`
@@ -918,6 +921,48 @@ export class URichTable extends LitElement {
     });
   }
 
+  /** 어느 동작이 `primary` 를 선언했으면 나머지는 «⋯» 로 접는다. */
+  private get _foldsActions(): boolean {
+    return this.rowActions?.some(a => a.primary) ?? false;
+  }
+
+  /** 한 행의 작업 — 그 행에 있는 것(`show`)만. 접는 표는 앞세운 글자 단추 뒤에 «⋯» 메뉴(나머지 · 삭제), 접을 것이 없으면 «⋯» 도 없다. */
+  private _renderRowActions(row: Record<string, unknown>, tabindex?: string) {
+    const shown = (this.rowActions ?? []).filter(a => a.show?.(row) ?? true);
+    if (!this._foldsActions) {
+      return html`${shown.map(action => this._renderRowAction(action, row, tabindex))}
+        ${this.deletable ? html`<button type="button" class="row-delete" tabindex=${ifDefined(tabindex)} aria-label=${messages.text('deleteRow')}
+          title=${messages.text('deleteRow')} @click=${() => this._onRowDelete(row)}>${DELETE_ICON}</button>` : nothing}`;
+    }
+    const folded = shown.filter(a => !a.primary);
+    return html`${shown.filter(a => a.primary).map(action => this._renderRowAction(action, row, tabindex))}
+      ${folded.length || this.deletable ? html`<u-menu-button placement="bottom-end"
+          @pick=${(e: CustomEvent<{ value: string }>) => this._onRowMenuPick(e, row, folded)}>
+        <button type="button" slot="trigger" class="row-action row-more" tabindex=${ifDefined(tabindex)}
+          aria-label=${messages.text('moreActions')} title=${messages.text('moreActions')}>${MORE_ICON}</button>
+        ${folded.map((action, i) => {
+          const disabled = action.disabled?.(row) ?? false;
+          return html`<u-menu-item value=${String(i)} ?disabled=${disabled}
+            disabled-reason=${ifDefined(disabled ? action.disabledReason?.(row) || undefined : undefined)}>
+            ${action.icon ? html`<span slot="prefix" aria-hidden="true">${action.icon}</span>` : nothing}${action.label}
+          </u-menu-item>`;
+        })}
+        ${this.deletable ? html`${folded.length ? html`<u-divider></u-divider>` : nothing}
+          <u-menu-item value="delete">${messages.text('deleteRow')}</u-menu-item>` : nothing}
+      </u-menu-button>` : nothing}`;
+  }
+
+  /** 접은 동작의 고름 — 메뉴의 `pick` 은 표의 것이 아니다. 밖에는 그 동작의 이벤트만 낸다. */
+  private _onRowMenuPick(e: CustomEvent<{ value: string }>, row: Record<string, unknown>, folded: RowAction[]): void {
+    e.stopPropagation();
+    if (e.detail.value === 'delete') {
+      this._onRowDelete(row);
+      return;
+    }
+    const action = folded[Number(e.detail.value)];
+    if (action) this._onRowAction(action, row);
+  }
+
   /**
    * 행 작업 단추 하나. 막힌 동작은 네이티브 `disabled` 가 아니라 `aria-disabled` — 격자의 화살표 이동과 이유 도움말이
    * 닿아야 한다. 이유가 있으면 단추를 감싼 상자에 도움말(이름 + 이유)을 건다.
@@ -925,10 +970,11 @@ export class URichTable extends LitElement {
   private _renderRowAction(action: RowAction, row: Record<string, unknown>, tabindex?: string): TemplateResult {
     const disabled = action.disabled?.(row) ?? false;
     const reason = disabled ? action.disabledReason?.(row) || undefined : undefined;
-    const button = html`<button type="button" class="row-action" tabindex=${ifDefined(tabindex)}
-      title=${ifDefined(reason ? undefined : action.label)} aria-label=${action.label}
+    const text = this._foldsActions;
+    const button = html`<button type="button" class=${text ? 'row-action row-primary' : 'row-action'} tabindex=${ifDefined(tabindex)}
+      title=${ifDefined(reason || text ? undefined : action.label)} aria-label=${action.label}
       aria-disabled=${ifDefined(disabled ? 'true' : undefined)} aria-description=${ifDefined(reason)}
-      @click=${() => this._onRowAction(action, row)}>${action.icon ?? action.label.charAt(0)}</button>`;
+      @click=${() => this._onRowAction(action, row)}>${text ? action.label : action.icon ?? action.label.charAt(0)}</button>`;
     return reason
       ? html`<span class="action-slot">${button}<u-tooltip strategy="fixed" placement="top" shift><div>${action.label}</div><div>${reason}</div></u-tooltip></span>`
       : button;
@@ -1049,7 +1095,7 @@ export class URichTable extends LitElement {
             ` : html`<span></span>`}
           </td>
         `)}
-        ${this._hasActionsColumn ? html`<td></td>` : ''}
+        ${this._hasActionsColumn ? html`<td class="pinned-end"></td>` : ''}
       </tr>
     `;
   }
@@ -1233,6 +1279,12 @@ export class URichTable extends LitElement {
    * 행 동작 셀 안: ←/→ 는 버튼 사이, ↑/↓ 는 위아래 행의 같은 셀, Escape 는 셀로. 셀 자체에서의 Enter 는
    * 첫 버튼으로 들어간다(`_onGlobalKeyDown`). 버튼의 Enter/Space 는 버튼 자신의 것이다.
    */
+  /**
+   * 작업 칸의 키는 칸이 먼저 받는다(capture) — «⋯» 단추의 ↑↓ 는 다른 단추와 같이 격자의 행 이동이고, 메뉴 단추가
+   * 같은 키로 메뉴까지 열지 않는다(여는 것은 Enter · Space).
+   */
+  private readonly _actionsKeys = { capture: true, handleEvent: (e: KeyboardEvent) => this._onActionsKeyDown(e) };
+
   private _onActionsKeyDown = (e: KeyboardEvent): void => {
     const origin = e.composedPath()[0];
     if (!(origin instanceof HTMLButtonElement)) return;
@@ -1246,6 +1298,7 @@ export class URichTable extends LitElement {
       buttons[Math.max(0, Math.min(buttons.length - 1, i + (forward ? 1 : -1)))]?.focus();
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
+      e.stopPropagation();
       this._moveFocus(0, e.key === 'ArrowDown' ? 1 : -1);
     } else if (e.key === 'Escape') {
       e.preventDefault();
@@ -1653,8 +1706,22 @@ export class URichTable extends LitElement {
     if (!wrap || this._wrapObserver) return;
     this._wrapObserver = new ResizeObserver(() => {
       wrap.style.setProperty('--_visible-inline-size', `${wrap.clientWidth}px`);
+      this._syncOverflow();
     });
     this._wrapObserver.observe(wrap);
+    this._syncOverflow();
+  }
+
+  /**
+   * 행 영역이 가로로 넘치는가를 클래스로 싣는다 — 넘치는 동안만 작업 열이 끝에 붙고 면을 칠한다(들어가는 표의 모습은
+   * 그대로다). 표의 폭은 셀 안 요소가 그려진 뒤에도 바뀌므로 표도 함께 관찰한다.
+   */
+  private _syncOverflow(): void {
+    const wrap = this.renderRoot.querySelector<HTMLElement>('.table-wrap');
+    if (!wrap) return;
+    const table = wrap.querySelector(':scope > table');
+    if (table) this._wrapObserver?.observe(table);
+    wrap.classList.toggle('x-overflow', wrap.scrollWidth > wrap.clientWidth + 1);
   }
 
   disconnectedCallback(): void {

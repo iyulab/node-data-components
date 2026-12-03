@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Row actions: one next step, the rest behind «⋯».** Mark an action `primary` and `u-rich-table` draws it as a text button
+  while the other actions — and the delete of `deletable` — fold into a menu. `show(row)` leaves an action out of the rows
+  it does not apply to. Tables without a `primary` action keep their side-by-side buttons.
+- **`--dc-actions-width`** sets the width of the actions column of a table with primary actions (default `160px`).
+
+### Changed
+
+- **The actions column stays in view while a table scrolls sideways.** When the columns do not fit, the actions column is
+  pinned to the end edge; a table that fits looks as before. Needs `@iyulab/components` with `u-menu-button`.
+
 ## [0.59.1] - 2026-11-30
 
 ### Fixed

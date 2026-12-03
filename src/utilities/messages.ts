@@ -28,7 +28,7 @@ export type DataMessageKey =
   | 'noMatch' | 'selected' | 'selectedAcrossPages'
   | 'pickerDialogTitle' | 'pickerFind' | 'pickerCancel' | 'pickerConfirm' | 'pickerSearchError' | 'pickerSearch'
   | 'viewGrid' | 'viewList' | 'viewTable' | 'itemCount' | 'viewLayout'
-  | 'deleteRow' | 'expandRow' | 'collapseRow' | 'selectAllOnPage' | 'selectRow'
+  | 'deleteRow' | 'moreActions' | 'expandRow' | 'collapseRow' | 'selectAllOnPage' | 'selectRow'
   | 'columnMenu' | 'autoFitWidth' | 'wider' | 'narrower'
   | 'pagination' | 'paginationOf'
   | 'filterColumn' | 'newRowColumn' | 'sheet';
@@ -57,6 +57,7 @@ messages.register('en', {
   itemCount: '{count} items',
   viewLayout: 'Layout',
   deleteRow: 'Delete row',
+  moreActions: 'More actions',
   expandRow: 'Expand row',
   collapseRow: 'Collapse row',
   selectAllOnPage: 'Select all rows on this page',
@@ -94,6 +95,7 @@ messages.register('ko', {
   itemCount: '{count}개 항목',
   viewLayout: '보기 방식',
   deleteRow: '행 삭제',
+  moreActions: '작업 더 보기',
   expandRow: '행 펼치기',
   collapseRow: '행 접기',
   selectAllOnPage: '이 페이지 전체 선택',
