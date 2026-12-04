@@ -10,6 +10,12 @@
   footer follows the column alignment, stays in view while the rows scroll, and is one line under the cards on a phone.
 - **`ColumnDef.hideBelow`** folds a column away while the table is narrower than that many pixels. Its value stays
   reachable: the row gets an expander that lists the folded columns, and a folded column's total moves to a line of its own.
+- **`RowAction.danger`** marks an action that is hard to take back. It takes the danger colour, and in the «⋯» menu it goes
+  last, after a divider, in one group with the delete of `deletable` — which now takes the danger colour in the menu too.
+- **`row-actions-menu`** folds all row actions into «⋯» in a table that has no `primary` action.
+- **A row says which record it is.** Table rows and cards carry `data-row-key` (the row's `rowKey` value; a row without a key
+  has none), row-action buttons and menu items carry `data-action` (the action's `event`; `row-delete` for the built-in
+  delete), and the «⋯» button is `part="row-more"` — so a test, a script or a guided tour can point at them.
 
 ### Fixed
 

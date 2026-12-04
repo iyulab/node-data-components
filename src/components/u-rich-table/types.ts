@@ -102,6 +102,11 @@ export interface RowAction {
    * `primary` 동작 여럿을 둔다
    */
   primary?: boolean;
+  /**
+   * 되돌리기 어려운 동작(삭제 · 취소 · 반려). 위험 색으로 그리고, «⋯» 메뉴에서는 선언 순서와 상관없이 구분선 뒤 끝 무리에
+   * 둔다 — `deletable` 의 삭제와 같은 무리다
+   */
+  danger?: boolean;
   /** 이 행에서 이 동작을 막는다. 막힌 단추는 `aria-disabled` 라 초점은 받고, 눌러도 이벤트를 내지 않는다 */
   disabled?: (row: Record<string, unknown>) => boolean;
   /** 막은 이유 — `disabled` 가 참인 행에서만 읽는다. 호버 · 초점에 도움말로 보이고 접근성 설명이 된다 */

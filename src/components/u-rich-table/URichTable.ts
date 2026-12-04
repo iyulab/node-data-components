@@ -176,6 +176,11 @@ export class URichTable extends LitElement {
    * `deletable` 과 함께 주면 이 목록 뒤에 삭제 버튼이 붙는다.
    */
   @property({ type: Array }) rowActions?: RowAction[];
+  /**
+   * Folds every row action that is not `primary` — and the delete of `deletable` — into the «⋯» menu, even in a table
+   * with no `primary` action. Without it, only a table that declares a `primary` action folds the rest.
+   */
+  @property({ type: Boolean, attribute: 'row-actions-menu' }) rowActionsMenu = false;
 
   /**
    * The footer row, keyed by column key: a string or a template shows as given, a **number** is written like a number
@@ -651,8 +656,8 @@ export class URichTable extends LitElement {
     return columnLayout(this.columns.filter((_, i) => !this._folded.has(i)), {
       checkbox: !!this.selectable,
       expand: this._hasExpandColumn,
-      actions: this._hasActionsColumn && !this._foldsActions,
-      actionsMenu: this._hasActionsColumn && this._foldsActions,
+      actions: this._hasActionsColumn && !this._hasPrimaryAction,
+      actionsMenu: this._hasActionsColumn && this._hasPrimaryAction,
     });
   }
 
@@ -865,7 +870,7 @@ export class URichTable extends LitElement {
                 : html`${col.label}${this._renderHeaderHint(col)}`}
             </th>
           `)}
-          ${this._hasActionsColumn ? html`<th class="actions-cell pinned-end ${this._foldsActions ? 'with-primary' : ''}" data-cell data-row=${HEADER_ROW} data-col=${this._actionsCol} tabindex=${this._isTabStop(HEADER_ROW, this._actionsCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, this._actionsCol)}></th>` : ''}
+          ${this._hasActionsColumn ? html`<th class="actions-cell pinned-end ${this._hasPrimaryAction ? 'with-primary' : ''}" data-cell data-row=${HEADER_ROW} data-col=${this._actionsCol} tabindex=${this._isTabStop(HEADER_ROW, this._actionsCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, this._actionsCol)}></th>` : ''}
         </tr>
       </thead>
     `;
@@ -928,6 +933,7 @@ export class URichTable extends LitElement {
         const isExpanded = this.expandedIds.has(rowId);
         const custom = this.renderCard?.(row, rowIdx);
         return html`<li class="card ${isSelected ? 'selected' : ''}" part="card" tabindex="0"
+            data-row-key=${ifDefined(rowKeyOf(row, this.rowKey))}
             ${delegate<MouseEvent>('click', (e, card) => this._onCardClick(e, rowIdx, card))}
             @keydown=${(e: KeyboardEvent) => this._onCardKeyDown(e, rowIdx)}>
           ${this.selectable ? html`<label class="checkbox-hit card-check">
@@ -999,7 +1005,8 @@ export class URichTable extends LitElement {
       const hasError = this.rowErrors.has(rowId);
 
       return html`
-        <tr class="${isSelected ? 'selected' : ''} ${hasError ? 'error' : ''} ${this.editingCell?.rowIndex === rowIdx ? 'editing' : ''}">
+        <tr class="${isSelected ? 'selected' : ''} ${hasError ? 'error' : ''} ${this.editingCell?.rowIndex === rowIdx ? 'editing' : ''}"
+          data-row-key=${ifDefined(rowKeyOf(row, this.rowKey))}>
           ${this.selectable ? html`
             <td class="checkbox-cell ${this._isFocusedCell(rowIdx, this._selectCol) ? 'focused-cell' : ''}"
               data-cell data-row=${rowIdx} data-col=${this._selectCol}
@@ -1030,7 +1037,7 @@ export class URichTable extends LitElement {
             </td>
           ` : ''}
           ${this.columns.map((col, colIdx) => this._folded.has(colIdx) ? nothing : this._renderCell(row, rowIdx, col, colIdx))}
-          ${this._hasActionsColumn ? html`<td class="actions-cell pinned-end ${this._foldsActions ? 'with-primary' : ''} ${this._isFocusedCell(rowIdx, this._actionsCol) ? 'focused-cell' : ''}"
+          ${this._hasActionsColumn ? html`<td class="actions-cell pinned-end ${this._hasPrimaryAction ? 'with-primary' : ''} ${this._isFocusedCell(rowIdx, this._actionsCol) ? 'focused-cell' : ''}"
             data-cell data-row=${rowIdx} data-col=${this._actionsCol}
             tabindex=${this._isTabStop(rowIdx, this._actionsCol) ? '0' : '-1'}
             @focusin=${() => this._onCellFocus(rowIdx, this._actionsCol)}
@@ -1057,9 +1064,14 @@ export class URichTable extends LitElement {
     });
   }
 
-  /** 어느 동작이 `primary` 를 선언했으면 나머지는 «⋯» 로 접는다. */
-  private get _foldsActions(): boolean {
+  /** 글자 단추가 서는 표인가 — 작업 열의 폭이 갈린다. */
+  private get _hasPrimaryAction(): boolean {
     return this.rowActions?.some(a => a.primary) ?? false;
+  }
+
+  /** 어느 동작이 `primary` 를 선언했거나 `rowActionsMenu` 면 나머지는 «⋯» 로 접는다. */
+  private get _foldsActions(): boolean {
+    return this.rowActionsMenu || this._hasPrimaryAction;
   }
 
   /** 한 행의 작업 — 그 행에 있는 것(`show`)만. 접는 표는 앞세운 글자 단추 뒤에 «⋯» 메뉴(나머지 · 삭제), 접을 것이 없으면 «⋯» 도 없다. */
@@ -1067,24 +1079,27 @@ export class URichTable extends LitElement {
     const shown = (this.rowActions ?? []).filter(a => a.show?.(row) ?? true);
     if (!this._foldsActions) {
       return html`${shown.map(action => this._renderRowAction(action, row, tabindex))}
-        ${this.deletable ? html`<button type="button" class="row-delete" tabindex=${ifDefined(tabindex)} aria-label=${messages.text('deleteRow')}
+        ${this.deletable ? html`<button type="button" class="row-delete" data-action="row-delete" tabindex=${ifDefined(tabindex)} aria-label=${messages.text('deleteRow')}
           title=${messages.text('deleteRow')} @click=${() => this._onRowDelete(row)}>${DELETE_ICON}</button>` : nothing}`;
     }
-    const folded = shown.filter(a => !a.primary);
+    const rest = shown.filter(a => !a.primary);
+    const plain = rest.filter(a => !a.danger);
+    const folded = [...plain, ...rest.filter(a => a.danger)];
     return html`${shown.filter(a => a.primary).map(action => this._renderRowAction(action, row, tabindex))}
       ${folded.length || this.deletable ? html`<u-menu-button placement="bottom-end"
           @pick=${(e: CustomEvent<{ value: string }>) => this._onRowMenuPick(e, row, folded)}>
-        <button type="button" slot="trigger" class="row-action row-more" tabindex=${ifDefined(tabindex)}
+        <button type="button" slot="trigger" class="row-action row-more" part="row-more" tabindex=${ifDefined(tabindex)}
           aria-label=${messages.text('moreActions')} title=${messages.text('moreActions')}>${MORE_ICON}</button>
         ${folded.map((action, i) => {
           const disabled = action.disabled?.(row) ?? false;
-          return html`<u-menu-item value=${String(i)} ?disabled=${disabled}
+          return html`${i > 0 && i === plain.length ? html`<u-divider></u-divider>` : nothing}<u-menu-item value=${String(i)}
+            class=${ifDefined(action.danger ? 'danger' : undefined)} data-action=${action.event} ?disabled=${disabled}
             disabled-reason=${ifDefined(disabled ? action.disabledReason?.(row) || undefined : undefined)}>
             ${action.icon ? html`<span slot="prefix" aria-hidden="true">${action.icon}</span>` : nothing}${action.label}
           </u-menu-item>`;
         })}
-        ${this.deletable ? html`${folded.length ? html`<u-divider></u-divider>` : nothing}
-          <u-menu-item value="delete">${messages.text('deleteRow')}</u-menu-item>` : nothing}
+        ${this.deletable ? html`${plain.length && plain.length === folded.length ? html`<u-divider></u-divider>` : nothing}
+          <u-menu-item value="delete" class="danger" data-action="row-delete">${messages.text('deleteRow')}</u-menu-item>` : nothing}
       </u-menu-button>` : nothing}`;
   }
 
@@ -1107,7 +1122,8 @@ export class URichTable extends LitElement {
     const disabled = action.disabled?.(row) ?? false;
     const reason = disabled ? action.disabledReason?.(row) || undefined : undefined;
     const text = this._foldsActions;
-    const button = html`<button type="button" class=${text ? 'row-action row-primary' : 'row-action'} tabindex=${ifDefined(tabindex)}
+    const button = html`<button type="button" class="row-action${text ? ' row-primary' : ''}${action.danger ? ' danger' : ''}"
+      data-action=${action.event} tabindex=${ifDefined(tabindex)}
       title=${ifDefined(reason || text ? undefined : action.label)} aria-label=${action.label}
       aria-disabled=${ifDefined(disabled ? 'true' : undefined)} aria-description=${ifDefined(reason)}
       @click=${() => this._onRowAction(action, row)}>${text ? action.label : action.icon ?? action.label.charAt(0)}</button>`;

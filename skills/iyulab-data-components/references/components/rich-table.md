@@ -326,6 +326,7 @@ The pager is `u-pagination` (`@iyulab/components`) — the same pager a list use
 | `stylesheets` | `CSSStyleSheet[]` | `[]` | | Constructable sheets adopted into the shadow root — cell `render` and `detailRenderer` markup is drawn there, so page CSS (utility classes, house markers such as `.hs-due`) does not reach it; pass the sheets it needs. Reassigning replaces the set. Same as `flex-table`'s `stylesheets` |
 | `deletable` | `boolean` | `false` | | Declares a table that handles row deletion: renders a trash-can delete button (accessible name "Delete row"; a "⋯" before `0.33.0`) and enables the `Delete` key (`0.25.0~`) |
 | `rowActions` | `RowAction[]` | — | | Configures the action-cell buttons (`0.20.0~`) — see *RowAction* below |
+| `rowActionsMenu` | `boolean` | `false` | | Folds every row action into the «⋯» menu even when no action is `primary` (attribute `row-actions-menu`) |
 | `footerData` | `Record<string, string \| number \| TemplateResult> \| null` | `null` | | The totals row, keyed by column key — see *Totals row*. An entry wins over the column's `aggregate` |
 | `layout` | `'auto'\|'table'\|'cards'` | `'auto'` | | How rows are drawn — `auto` draws cards where a table does not suit (see *Narrow screens*); `table` · `cards` say the app has decided |
 | `cardBreakpoint` | `number` | `600` | | Under `auto`, the screen width — and the width of a table whose columns do not fit — below which rows become cards (attribute `card-breakpoint`) |
@@ -451,6 +452,7 @@ Set `rowActions` for your own buttons:
 | `icon` | `string` | Symbol shown on the button — defaults to `label`'s first character |
 | `show` | `(row) => boolean` | `false` leaves the action out of that row |
 | `primary` | `boolean` | Draw it as a text button; the other actions and delete fold into a «⋯» menu |
+| `danger` | `boolean` | Hard to take back: the danger colour, and last in the «⋯» menu after a divider, with the built-in delete |
 | `disabled` | `(row) => boolean` | Blocks the action in that row; it stays reachable and emits nothing |
 | `disabledReason` | `(row) => string \| undefined` | Why — a tooltip and accessible description on the blocked action |
 
@@ -477,6 +479,10 @@ table.rowActions = [
   { event: 'row-edit', label: 'Edit' },
 ];
 ```
+
+To point at a record from a test, a script or a guided tour: rows (`tr`) and cards (`li`) carry `data-row-key` (the
+`rowKey` value — absent on a row without a key), action buttons and menu items carry `data-action` (the action's `event`;
+`row-delete` for the built-in delete), and the «⋯» button is `part="row-more"`.
 
 While a table scrolls sideways its actions column stays pinned to the end edge.
 

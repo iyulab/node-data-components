@@ -606,6 +606,11 @@ export const richTableStyles = css`
     white-space: nowrap;
   }
 
+  .row-action.danger,
+  u-menu-item.danger:not([disabled]) {
+    color: var(--u-danger-color-strong, #C62828);
+  }
+
   .row-primary + .row-primary,
   .row-primary + .action-slot,
   .row-primary + u-menu-button,

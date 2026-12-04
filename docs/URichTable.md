@@ -110,6 +110,7 @@ table.data = rows.map(r => ({ ...r, _id: r.userId }));
 | `detailRenderer` | `(row) => TemplateResult` | `undefined` | 펼친 행의 내용 |
 | `deletable` | `boolean` | `false` | 행 삭제를 다루는 표 — 행 끝 휴지통 삭제 버튼 + `Delete` 키 (`0.25.0~` · 휴지통은 `0.33.0~`, 그 전에는 "⋯") |
 | `rowActions` | `RowAction[]` | `undefined` | 액션 셀의 버튼 구성 (`0.20.0~`, 아래 참조) |
+| `rowActionsMenu` | `boolean` | `false` | 앞세운(`primary`) 동작이 없는 표에서도 모든 행 작업을 «⋯» 메뉴로 접는다(속성 `row-actions-menu`) |
 | `footerData` | `Record<string, string \| number \| TemplateResult> \| null` | `null` | 합계 줄 — 열 key → 값. 숫자는 숫자 칸처럼 적고, 첫 글자 값이 줄의 이름이 된다(`{ title: '합계', amount: 12300 }`). 열의 `aggregate` 보다 앞선다 |
 | `layout` | `'auto' \| 'table' \| 'cards'` | `'auto'` | 행을 표로 그릴지 카드로 그릴지 — 아래 «좁은 화면» |
 | `cardBreakpoint` | `number` | `600` | `auto` 의 문턱(px) — 속성명 `card-breakpoint` |
@@ -276,6 +277,7 @@ interface RowAction {
   icon?: string;   // 버튼에 표시할 아이콘/기호. 생략하면 label의 첫 글자
   show?: (row) => boolean;                      // 거짓이면 그 행에 그리지 않는다
   primary?: boolean;                            // 글자 단추로 앞세운다 — 나머지는 «⋯» 메뉴로
+  danger?: boolean;                             // 되돌리기 어려운 동작 — 위험 색, 메뉴에서는 구분선 뒤 끝 무리
   disabled?: (row) => boolean;                  // 이 행에서 이 동작을 막는다
   disabledReason?: (row) => string | undefined; // 막은 이유 — disabled 가 참인 행에서만 읽는다
 }
@@ -322,6 +324,20 @@ table.deletable = true; // 삭제는 메뉴의 마지막 항목
 `show` 는 «이 행에 뜻이 없는 동작», `disabled` 는 «지금은 못 하는 동작» 입니다 — 앞은 감추고 뒤는 이유와 함께 남깁니다.
 메뉴에서 고른 동작도 같은 `event` 이름의 이벤트를 냅니다(메뉴의 `pick` 은 표 밖으로 나가지 않습니다). 격자에서 ↑ · ↓ 는
 «⋯» 단추에서도 행 이동이고, 메뉴는 `Enter` · `Space` · 누름으로 엽니다.
+
+`danger` 를 선언한 동작은 위험 색이고, 메뉴에서는 선언한 순서와 상관없이 구분선 뒤 끝 무리(`deletable` 의 삭제와 같은 무리)에
+섭니다. 앞세운 동작이 하나도 없는 표에서 모두 접으려면 `row-actions-menu` 를 켭니다.
+
+### 행과 작업을 밖에서 가리키기
+
+시험 · 자동화 · 화면 안내가 «이 레코드의 줄» 을 찾도록 표의 행(`tr`)과 카드(`li`)는 `data-row-key`(`rowKey` 의 값)를, 작업
+단추와 메뉴 항목은 `data-action`(그 동작의 `event`, 내장 삭제는 `row-delete`)을 갖습니다. «⋯» 단추는 `part="row-more"` 입니다.
+키가 없는 행에는 `data-row-key` 가 없습니다.
+
+```typescript
+const row = table.shadowRoot.querySelector('[data-row-key="SO-1042"]');
+row.querySelector('[data-action="row-edit"]');
+```
 
 ### 작업 열 붙박이
 
