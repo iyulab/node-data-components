@@ -279,9 +279,12 @@ import '@iyulab/components/styles/tokens.css';
 
 색은 역할 토큰을 통해 읽으므로, 주색 한 줄로 버튼·선택 강조·포커스가 함께 따라옵니다:
 
-```css
-:root { --u-primary-color: #7B1FA2; }
+```ts
+import { Theme } from '@iyulab/components';
+Theme.accent('#7B1FA2');
 ```
+
+CSS 로만 쓸 때는 두 단을 함께 정합니다 — `--u-primary-color`(면)와 `--u-primary-color-strong`(바탕 위의 글자·링크·포커스).
 
 ### 보조 전경 조절 (0.10.0~)
 

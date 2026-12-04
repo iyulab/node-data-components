@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **In `u-rich-table` the row actions shown as text, the error messages and the hovered expand button; the error state
+  of `u-data-view`; the error of the record picker dialog; and the coloured number formats of `u-simple-sheet` are
+  readable in the dark theme.** They used the colour the theme makes for surfaces, which as text on the dark page
+  reaches a contrast of 2.7 to 3.8; they now use the text step of the same role (`--u-<role>-color-strong`, 4.8 or
+  more). In the light theme they are slightly darker.
+
 ## [0.61.0] - 2026-12-04
 
 ### Removed

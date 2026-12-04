@@ -408,8 +408,11 @@ React에서는 `URichTableReact`가 이들을 `onSelectionChange` 형태로 노�
 색은 `@iyulab/components`의 디자인 토큰을 통해 읽습니다. 브랜드 색 한 줄로 버튼과
 강조색이 함께 따라옵니다:
 
-```css
-:root { --u-primary-color: #7B1FA2; }
+```ts
+import { Theme } from '@iyulab/components';
+Theme.accent('#7B1FA2');
 ```
+
+CSS 로만 쓸 때는 두 단을 함께 정합니다 — `--u-primary-color`(면)와 `--u-primary-color-strong`(바탕 위의 글자·링크·포커스).
 
 제약 사항은 [README의 Theming 절](../README.md#theming)을 참고하세요.

@@ -388,7 +388,7 @@ export const richTableStyles = css`
 
   .validation-error {
     font-size: 10px;
-    color: var(--u-danger-color, #D32F2F);
+    color: var(--u-danger-color-strong, #C62828);
     margin-top: 2px;
   }
 
@@ -436,7 +436,7 @@ export const richTableStyles = css`
   }
 
   .expand-button:hover {
-    color: var(--u-primary-color, #1976D2);
+    color: var(--u-primary-color-strong, #1565C0);
   }
 
   .actions-cell {
@@ -578,7 +578,7 @@ export const richTableStyles = css`
   }
 
   .error-message {
-    color: var(--u-danger-color, #D32F2F);
+    color: var(--u-danger-color-strong, #C62828);
   }
 
 
@@ -602,7 +602,7 @@ export const richTableStyles = css`
   .row-action.row-primary {
     padding: 0 8px;
     border: 1px solid var(--u-border-color, #E0E0E0);
-    color: var(--u-primary-color, #1976D2);
+    color: var(--u-primary-color-strong, #1565C0);
     white-space: nowrap;
   }
 
@@ -680,7 +680,7 @@ export const richTableStyles = css`
   .row-error-cell {
     padding: 2px 8px;
     background: var(--u-danger-bg-color, #FFEBEE);
-    color: var(--u-danger-color, #D32F2F);
+    color: var(--u-danger-color-strong, #C62828);
     font-size: 11px;
   }
 

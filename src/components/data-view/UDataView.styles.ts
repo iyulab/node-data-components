@@ -223,7 +223,7 @@ const baseStyles = css`
   }
 
   .state.error {
-    color: var(--u-danger-color, #D32F2F);
+    color: var(--u-danger-color-strong, #C62828);
   }
 `;
 

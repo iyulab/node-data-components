@@ -64,7 +64,7 @@ export const styles = css`
   .dialog-error {
     padding: 0.5rem 0.75rem;
     margin-bottom: 0.5rem;
-    color: var(--u-danger-color, #D32F2F);
+    color: var(--u-danger-color-strong, #C62828);
     font-size: 0.875rem;
   }
   /* 지속하는 live region 이라 항상 그려 둔다 — 비어 있으면 자리를 차지하지 않는다(display: none 으로 접으면 켜질 때 낭독되지 않는다). */

@@ -341,9 +341,9 @@ const baseStyles = css`
   }
 
   /* Numeric cell (end-aligned like Excel — the right edge in LTR, mirrored in RTL) */
-  .format-tone[data-tone='danger'] { color: var(--u-danger-color, #D32F2F); }
-  .format-tone[data-tone='success'] { color: var(--u-success-color, #2E7D32); }
-  .format-tone[data-tone='info'] { color: var(--u-info-color, #1976D2); }
+  .format-tone[data-tone='danger'] { color: var(--u-danger-color-strong, #C62828); }
+  .format-tone[data-tone='success'] { color: var(--u-success-color-strong, #1B5E20); }
+  .format-tone[data-tone='info'] { color: var(--u-info-color-strong, #1565C0); }
   .format-tone[data-tone='warning'] { color: var(--u-warning-color-strong, #8A4A00); }
 
   .cell.cell-numeric {
