@@ -229,6 +229,38 @@ forever.
 
 ---
 
+## Totals row: `aggregate` and `footerData`
+
+```ts
+// data-mode="client": the total of every row that passes the filters, across pages
+table.columns = [{ key: 'title', label: 'Title' }, { key: 'amount', label: 'Amount', type: 'number', aggregate: 'sum' }];
+table.footerData = { title: 'Total' };
+
+// server mode (the default): the table holds one page — give the total the server computed
+table.footerData = { title: 'Total', amount: 12300000 };
+```
+
+A `footerData` entry wins over the column's `aggregate`. A number is written like a number cell, a string or a template as
+given, and the first text entry is the row's header. A column's `render` is not asked — it draws a row's cell — so give a
+formatted string (or an `aggregate` function that returns one) for a currency. The footer is not drawn while loading, after an
+error or with no rows; under cards it is one line. The names are `flex-table`'s.
+
+---
+
+## Middle widths: folding columns (`hideBelow`)
+
+`hideBelow: 1100` folds a column away while the **table itself** is narrower than 1100px, so opening a sidebar counts. The value
+stays reachable: rows get an expander (with or without `expandable`) and the expanded row lists the folded columns as label and
+value, above the `detailRenderer`'s content. `card: 'hidden'` leaves a column out of that list. A folded column's total is
+written on its own line of the footer.
+
+- These never fold: a column whose cells can be edited, one an `addable` table's new row takes a value for, and one whose
+  filter cell holds a filter.
+- Cards ignore `hideBelow`. Copying rows includes folded columns.
+- Use it where the table fills its place. In a place sized to its content the table narrows as columns fold.
+
+---
+
 ## Narrow screens: cards
 
 A table does not suit a phone — columns are squeezed or scroll sideways. Under `layout="auto"` (the default) the table
@@ -294,6 +326,7 @@ The pager is `u-pagination` (`@iyulab/components`) — the same pager a list use
 | `stylesheets` | `CSSStyleSheet[]` | `[]` | | Constructable sheets adopted into the shadow root — cell `render` and `detailRenderer` markup is drawn there, so page CSS (utility classes, house markers such as `.hs-due`) does not reach it; pass the sheets it needs. Reassigning replaces the set. Same as `flex-table`'s `stylesheets` |
 | `deletable` | `boolean` | `false` | | Declares a table that handles row deletion: renders a trash-can delete button (accessible name "Delete row"; a "⋯" before `0.33.0`) and enables the `Delete` key (`0.25.0~`) |
 | `rowActions` | `RowAction[]` | — | | Configures the action-cell buttons (`0.20.0~`) — see *RowAction* below |
+| `footerData` | `Record<string, string \| number \| TemplateResult> \| null` | `null` | | The totals row, keyed by column key — see *Totals row*. An entry wins over the column's `aggregate` |
 | `layout` | `'auto'\|'table'\|'cards'` | `'auto'` | | How rows are drawn — `auto` draws cards where a table does not suit (see *Narrow screens*); `table` · `cards` say the app has decided |
 | `cardBreakpoint` | `number` | `600` | | Under `auto`, the screen width — and the width of a table whose columns do not fit — below which rows become cards (attribute `card-breakpoint`) |
 | `renderCard` | `(row, index) => TemplateResult \| HTMLElement \| string` | — | | Draws one row's card in place of the default (the shape `u-data-view` takes). In `URichTableReact` it may also return a `ReactNode`, mounted per row while the row is drawn as a card |
@@ -313,6 +346,8 @@ The pager is `u-pagination` (`@iyulab/components`) — the same pager a list use
 | `card` | One row's card |
 | `card-title` | The card's title (the `card: 'title'` column, or the first) |
 | `card-fields` | The label/value list under the title |
+| `footer` | The totals row (the `tfoot`, or the line under the cards) |
+| `folded-fields` | The label/value list of folded columns in an expanded row |
 
 ### Custom state
 
@@ -389,7 +424,9 @@ type SelectionChange = RichTableEventMap['selection-change'];
 | `required` | `boolean` | Empty value fails validation |
 | `filterable` | `boolean` | Column appears in the filter row |
 | `filterType` | `'text'\|'select'` | Filter control — `text` makes a `contains` model, `select` an `equals` model |
-| `card` | `'title'\|'hidden'` | The column's place in a card: `title` heads it (the first column does otherwise), `hidden` leaves it out |
+| `card` | `'title'\|'hidden'\|'always'` | The column's place in a card: `title` heads it (the first column does otherwise), `hidden` leaves it out, `always` keeps the line when the value is empty |
+| `hideBelow` | `number` | Folds the column away while the table is narrower than this many pixels; its value stays in the expanded row — see *Middle widths* |
+| `aggregate` | `'sum'\|'avg'\|'count'\|'min'\|'max'\|(values, rows) => unknown` | The column's entry in the totals row, over the filtered rows — needs `data-mode="client"` |
 | `validator` | `(value, row) => string \| null` | Returns an error message, or `null` when valid |
 | `render` | `(value, row) => string \| HTMLElement \| TemplateResult` | Custom cell rendering — a string, an element or a Lit template, the same three `detailRenderer` takes (template `0.53.0~`). In `URichTableReact` it may also return a `ReactNode` |
 | `clipboardParse` | `(text) => unknown` | Parses a pasted cell |

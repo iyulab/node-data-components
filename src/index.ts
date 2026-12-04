@@ -35,4 +35,5 @@ export type {
   RowAction,
   RowActionEventDetail,
 } from './components/u-rich-table/types';
+export type { ColumnAggregate } from './components/u-rich-table/utils/aggregate';
 export type { PickerItem } from './components/u-record-picker/types';

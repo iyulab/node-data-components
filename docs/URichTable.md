@@ -110,6 +110,7 @@ table.data = rows.map(r => ({ ...r, _id: r.userId }));
 | `detailRenderer` | `(row) => TemplateResult` | `undefined` | 펼친 행의 내용 |
 | `deletable` | `boolean` | `false` | 행 삭제를 다루는 표 — 행 끝 휴지통 삭제 버튼 + `Delete` 키 (`0.25.0~` · 휴지통은 `0.33.0~`, 그 전에는 "⋯") |
 | `rowActions` | `RowAction[]` | `undefined` | 액션 셀의 버튼 구성 (`0.20.0~`, 아래 참조) |
+| `footerData` | `Record<string, string \| number \| TemplateResult> \| null` | `null` | 합계 줄 — 열 key → 값. 숫자는 숫자 칸처럼 적고, 첫 글자 값이 줄의 이름이 된다(`{ title: '합계', amount: 12300 }`). 열의 `aggregate` 보다 앞선다 |
 | `layout` | `'auto' \| 'table' \| 'cards'` | `'auto'` | 행을 표로 그릴지 카드로 그릴지 — 아래 «좁은 화면» |
 | `cardBreakpoint` | `number` | `600` | `auto` 의 문턱(px) — 속성명 `card-breakpoint` |
 | `renderCard` | `(row, index) => TemplateResult \| HTMLElement \| string` | `undefined` | 카드 하나를 직접 그린다(`u-data-view` 와 같은 모양) |
@@ -197,6 +198,29 @@ table.addEventListener('select-all', (e) => {
 - **카드에서도 같은 계약**: 선택 체크박스 · 카드를 누르거나 카드에서 `Enter` → `row-activate`(`via`) · 카드에서 `Space` → 선택 · 행 동작 · 펼침 상세. 정렬 머리와 필터 줄은 없다 — 질의는 `sortCriteria` · `filters` 로 그대로 선다.
 - **앱이 정한다**: `layout="table"` · `layout="cards"` 를 주면 그대로 그리고, `renderCard` 로 카드를 직접 그린다. 앱이 정하지 않은 채 `auto` 가 카드로 물러나면 콘솔에 한 번 알린다(`[@iyulab/data-components] … drew its rows as cards`) — 좁은 화면을 앱이 정하라는 신호다.
 
+### 중간 폭 — 열 접기 (`hideBelow`)
+
+`hideBelow: 1100` 은 **표 자신의 폭**이 1100px 보다 좁은 동안 그 열을 접는다(사이드바를 펴도 맞다). 값은 사라지지 않는다 —
+접힌 열이 있으면 행에 펼침 단추가 생기고, 펼친 행이 접힌 열을 «라벨: 값» 으로 싣는다(`detailRenderer` 의 내용은 그 아래).
+`card: 'hidden'` 인 열은 그 목록에서도 뺀다.
+
+- 편집할 수 있는 열, `addable` 표에서 새 행이 값을 받는 열, 필터가 걸린 열은 접지 않는다.
+- 카드로 그릴 때는 `hideBelow` 를 보지 않는다. 복사(`Ctrl`+`C`)에는 접힌 열도 들어간다.
+- 내용에 맞춰 폭이 정해지는 자리(`width: max-content`)에서는 열이 접히면 표도 좁아진다 — 표가 자리의 폭을 채우는 곳에 쓴다.
+
+### 합계 줄 — `aggregate` · `footerData`
+
+```typescript
+// data-mode="client" — 거른 행 전체(모든 페이지)의 합
+table.columns = [{ key: 'title', label: '제목' }, { key: 'amount', label: '금액', type: 'number', aggregate: 'sum' }];
+table.footerData = { title: '합계' };
+
+// 서버 모드(기본) — 표는 한 페이지만 가지므로 서버가 계산한 합을 준다
+table.footerData = { title: '합계', amount: 12_300_000 };
+```
+
+불러오는 중 · 오류 · 행이 없을 때는 그리지 않는다. 접힌 열의 합계는 합계 줄 아래 한 줄로, 카드에서는 카드 아래 한 줄로 선다.
+
 ## ColumnDef
 
 ```typescript
@@ -215,6 +239,8 @@ interface ColumnDef {
   filterable?: boolean;                   // 이 열만 필터 칸을 받는다 (표의 filterable과 함께 필요)
   filterType?: 'text' | 'select';
   card?:       'title' | 'hidden' | 'always'; // 카드로 그릴 때(좁은 화면) — title 이 카드 제목(없으면 첫 열), hidden 은 뺀다, 값이 빈 줄은 빠진다(render 가 있거나 always 면 남는다)
+  hideBelow?:  number;                    // 표의 폭이 이 px 보다 좁으면 접는다 — 값은 펼친 행에 남는다
+  aggregate?:  'sum' | 'avg' | 'count' | 'min' | 'max' | ((values, rows) => unknown); // 합계 줄 — data-mode="client"
   required?:   boolean;
 
   options?:     { value: string; label: string }[];   // type: 'select'

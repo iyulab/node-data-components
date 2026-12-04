@@ -171,7 +171,8 @@ export const richTableStyles = css`
   }
 
   table.fixed-cols thead th,
-  table.fixed-cols tbody td {
+  table.fixed-cols tbody td,
+  table.fixed-cols tfoot :is(td, th) {
     box-sizing: border-box;
   }
 
@@ -478,6 +479,45 @@ export const richTableStyles = css`
   :host(:dir(rtl)) .new-row input.numeric {
     direction: ltr;
     text-align: end;
+  }
+
+  /* 합계 줄 — 머리글과 같은 면, 행 영역이 스크롤되는 동안 바닥에 남는다. 위 선은 box-shadow 다(머리글과 같은 이유). */
+  tfoot {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+  }
+  tfoot :is(td, th) {
+    padding: 8px;
+    background: var(--u-bg-color-raised, #FAFAFA);
+    font-weight: 600;
+  }
+  tfoot tr:first-child > * {
+    box-shadow: inset 0 1px 0 var(--u-border-color, #E0E0E0);
+  }
+  .table-wrap.x-overflow tfoot .pinned-end {
+    background: var(--u-bg-color-raised, #FAFAFA);
+  }
+  .footer-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    margin: 0;
+  }
+  tfoot .footer-fields {
+    justify-content: flex-end;
+  }
+  .cards-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    padding: 12px;
+    background: var(--u-bg-color-raised, #FAFAFA);
+    border-top: 1px solid var(--u-border-color, #E0E0E0);
+    font-weight: 600;
+  }
+  .card-fields.folded-fields {
+    margin: 0;
   }
 
   .detail-row td {

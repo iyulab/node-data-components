@@ -1,4 +1,5 @@
 import type { TemplateResult } from 'lit';
+import type { ColumnAggregate } from './utils/aggregate.js';
 // src/components/u-rich-table/types.ts
 
 /** Logical horizontal alignment — `start`/`end` follow the writing direction. */
@@ -62,6 +63,21 @@ export interface ColumnDef {
   card?: 'title' | 'hidden' | 'always';
   /** The filter cell: `text` (a «contains» search — a `text` model) or `select` (one of `options` — an `equals` model). */
   filterType?: 'text' | 'select';
+  /**
+   * Folds the column away while the **table** is narrower than this many pixels — its own width, so opening a sidebar
+   * counts. The value is not lost: a row with folded columns can be expanded, and the expanded row lists them as label and
+   * value (before the `detailRenderer`'s content). A column with `card: 'hidden'` is left out of that list too, as it is
+   * out of the card. Cards ignore `hideBelow`. These stay whatever the width: a column whose cells can be edited (and, in
+   * an `addable` table, one the new row takes a value for) and one whose filter cell holds a filter.
+   */
+  hideBelow?: number;
+  /**
+   * Summarizes the column in the footer row: `'sum'` · `'avg'` · `'count'` · `'min'` · `'max'`, or
+   * `(values, rows) => value`. It covers every row that passes the filter row, across pages — so it needs
+   * `data-mode="client"`. In the default server mode the table holds one page and does not compute it: give the total the
+   * server computed as the table's `footerData`, whose entry for a column also wins over this.
+   */
+  aggregate?: ColumnAggregate;
   validator?: (value: unknown, row: Record<string, unknown>) => string | null;
   clipboardParse?: (text: string) => unknown;
   clipboardFormat?: (value: unknown) => string;

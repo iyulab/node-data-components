@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **A totals row in `u-rich-table`.** A column's `aggregate` (`'sum'` · `'avg'` · `'count'` · `'min'` · `'max'`, or a function)
+  summarizes every row that passes the filters in `data-mode="client"`; the table's `footerData` gives totals the server
+  computed, and its text entry names the row (`{ title: 'Total', amount: 12300 }`). Same names as `@iyulab/flex-table`. The
+  footer follows the column alignment, stays in view while the rows scroll, and is one line under the cards on a phone.
+- **`ColumnDef.hideBelow`** folds a column away while the table is narrower than that many pixels. Its value stays
+  reachable: the row gets an expander that lists the folded columns, and a folded column's total moves to a line of its own.
+
+### Fixed
+
+- **`layout="auto"` re-measures when the table's width changes without a redraw** — a web font that arrives late could leave
+  the choice between table and cards on the old width.
+
 ## [0.60.0] - 2026-12-04
 
 ### Added

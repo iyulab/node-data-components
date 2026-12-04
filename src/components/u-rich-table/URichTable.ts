@@ -11,6 +11,7 @@ import type { ColumnDef, CellPosition, SortCriteria, RichTableFilters, RichTable
 import { effectiveAlign } from './types.js';
 
 import { columnLayout, headerWidth, type ColumnLayout } from './utils/column-layout.js';
+import { computeAggregate } from './utils/aggregate.js';
 import { parseTSV, toTSV } from './utils/clipboard.js';
 import { applyFilters, isEmptyFilter, isRichTableFilterModel, sortRows } from './utils/client-data.js';
 import { isImeComposing } from '@iyulab/components/dist/utilities/keyboard.js';
@@ -177,6 +178,14 @@ export class URichTable extends LitElement {
   @property({ type: Array }) rowActions?: RowAction[];
 
   /**
+   * The footer row, keyed by column key: a string or a template shows as given, a **number** is written like a number
+   * cell. Use it for totals the server computed; an entry wins over the column's `aggregate`. The first text entry names
+   * the row (`{ title: 'Total', amount: 12300 }`). The footer is drawn under the rows — under the cards as one line — and
+   * not while loading, after an error or with no rows. Same name and meaning as `flex-table`'s `footerData`.
+   */
+  @property({ attribute: false }) footerData: Record<string, string | number | TemplateResult> | null = null;
+
+  /**
    * How rows are drawn. `auto` (the default) draws a table, and a list of cards where a table does not suit: on a
    * screen narrower than `cardBreakpoint` (a phone), or in a place narrower than that where the columns do not fit and
    * the table would scroll sideways (a narrow panel on a wide screen). A table that fits a narrow place — a picker
@@ -319,9 +328,11 @@ export class URichTable extends LitElement {
 
   protected willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);
+    this._foldColumns();
     if (this.dataMode !== 'client') {
       this._view = this.data;
       this._dataIndex.clear();
+      this._computeAggregates([]);
       this._followEditingRow();
       return;
     }
@@ -330,11 +341,129 @@ export class URichTable extends LitElement {
     const sort = this.sortCriteria[0];
     const ordered = sort ? sortRows(filtered, sort, this.columns) : filtered;
     this._viewTotal = ordered.length;
+    this._computeAggregates(ordered);
     const pages = Math.max(1, Math.ceil(ordered.length / this.pageSize));
     if (this.page > pages - 1) this.page = pages - 1;
     const start = this.page * this.pageSize;
     this._view = ordered.slice(start, start + this.pageSize);
     this._followEditingRow();
+  }
+
+  /**
+   * 이 폭에서 접힌 열 — `this.columns` 의 번호. 열 번호는 접혀도 그대로다(편집 · 포커스 · 검증 오류가 그 번호로 열을
+   * 가리킨다) — 그리기와 이동이 이 집합을 건너뛴다.
+   */
+  private _folded = new Set<number>();
+
+  private _foldColumns(): void {
+    const width = this._hostWidth;
+    const next = new Set<number>();
+    if (width !== undefined) {
+      this.columns.forEach((col, i) => {
+        if (col.hideBelow !== undefined && width < col.hideBelow && !this._mustShow(col)) next.add(i);
+      });
+      if (next.size === this.columns.length) next.delete(0);
+    }
+    this._folded = next;
+    const f = this.focusedCell;
+    if (!f || !next.has(f.colIndex)) return;
+    // 초점이 있던 열이 접혔다 — 이웃 열로 옮기고, 표가 DOM 초점을 갖고 있었으면 함께 옮긴다.
+    const order = this._colOrder;
+    this._focusCellAfterUpdate ||= !!this.shadowRoot?.activeElement?.closest('[data-cell]');
+    this.focusedCell = { rowIndex: f.rowIndex, colIndex: order.filter(c => c < f.colIndex).pop() ?? order[0] };
+  }
+
+  /** 접으면 할 수 없게 되는 것이 있는 열 — 편집 · 새 행 입력 · 걸린 필터를 푸는 자리. */
+  private _mustShow(col: ColumnDef): boolean {
+    if (this.editable && (col.editable === true || typeof col.editable === 'function')) return true;
+    if (this.addable && col.editable !== false) return true;
+    return this.filterable && !!col.filterable && col.key in this._filters;
+  }
+
+  /** 펼친 행이 라벨:값으로 싣는 접힌 열. */
+  private get _foldedFields(): ColumnDef[] {
+    return this.columns.filter((col, i) => this._folded.has(i) && col.card !== 'hidden');
+  }
+
+  /** 펼침 열 — 앱이 켰거나, 접힌 값을 볼 길이 필요할 때. */
+  private get _hasExpandColumn(): boolean {
+    return this.expandable || this._foldedFields.length > 0;
+  }
+
+  /** Column key → its `aggregate` over the filtered rows (client mode). */
+  private _aggregates = new Map<string, unknown>();
+
+  private _computeAggregates(rows: Record<string, unknown>[]): void {
+    this._aggregates.clear();
+    if (rows.length === 0) return;
+    for (const col of this.columns) {
+      if (!col.aggregate) continue;
+      try {
+        this._aggregates.set(col.key, computeAggregate(col.aggregate, col.key, rows));
+      } catch (e) {
+        // 소비자 함수의 예외가 표를 깨지 않게 — 그 칸만 비운다.
+        console.warn(`[@iyulab/data-components] u-rich-table: the aggregate for column "${col.key}" threw:`, e);
+      }
+    }
+  }
+
+  /** A footer cell: the `footerData` entry, else the column's aggregate; `undefined` = nothing. A column's `render` draws a row's cell, so it is not asked. */
+  private _footerContent(col: ColumnDef): string | TemplateResult | undefined {
+    const value = this.footerData?.[col.key] ?? this._aggregates.get(col.key);
+    if (value === undefined || value === null || value === '') return undefined;
+    if (typeof value === 'number') return value.toLocaleString();
+    return isTemplateResult(value) ? (value as TemplateResult) : String(value);
+  }
+
+  private get _hasFooter(): boolean {
+    return !this.loading && !this.error && this._view.length > 0
+      && this.columns.some(col => this._footerContent(col) !== undefined);
+  }
+
+  /** The column whose text entry names the footer («Total»). */
+  private _footerLead(columns: ColumnDef[]): ColumnDef | undefined {
+    return columns.find(col => {
+      const given = this.footerData?.[col.key];
+      return given !== undefined && given !== null && given !== '' && typeof given !== 'number';
+    });
+  }
+
+  private _renderFooterFields(columns: ColumnDef[]): TemplateResult | typeof nothing {
+    const fields = columns.filter(col => this._footerContent(col) !== undefined);
+    return fields.length === 0 ? nothing : html`<dl class="footer-fields">
+      ${fields.map(col => html`<div class="card-field"><dt>${col.label}</dt><dd><bdi>${this._footerContent(col)}</bdi></dd></div>`)}
+    </dl>`;
+  }
+
+  private _renderFooter(): TemplateResult | typeof nothing {
+    if (!this._hasFooter) return nothing;
+    const shown = this.columns.filter((_, i) => !this._folded.has(i));
+    const lead = this._footerLead(shown);
+    // 접힌 열의 합계도 잃지 않는다 — 합계 줄 아래 한 줄로.
+    const folded = this._renderFooterFields(this.columns.filter((_, i) => this._folded.has(i)));
+    return html`<tfoot part="footer">
+      <tr>
+        ${this.selectable ? html`<td></td>` : ''}
+        ${this._hasExpandColumn ? html`<td></td>` : ''}
+        ${shown.map(col => {
+          const content = html`<bdi>${this._footerContent(col) ?? ''}</bdi>`;
+          const align = `text-align: ${effectiveAlign(col)}`;
+          return col === lead ? html`<th scope="row" style=${align}>${content}</th>` : html`<td style=${align}>${content}</td>`;
+        })}
+        ${this._hasActionsColumn ? html`<td class="pinned-end"></td>` : ''}
+      </tr>
+      ${folded === nothing ? nothing : html`<tr><td colspan=${this._colSpan()}>${folded}</td></tr>`}
+    </tfoot>`;
+  }
+
+  /** 카드 목록의 합계 — 카드 아래 한 줄. 이름 칸(«합계»)은 열 라벨 없이 앞에 선다. */
+  private _renderCardsFooter(visible: ColumnDef[]): TemplateResult | typeof nothing {
+    if (!this._hasFooter) return nothing;
+    const lead = this._footerLead(visible);
+    return html`<div class="cards-footer" part="footer">
+      ${lead ? html`<span><bdi>${this._footerContent(lead)}</bdi></span>` : nothing}
+      ${this._renderFooterFields(visible.filter(col => col !== lead))}
+    </div>`;
   }
 
   /**
@@ -519,9 +648,9 @@ export class URichTable extends LitElement {
    * 계약은 `tests/browser/rich-table-column-width.browser.test.ts` 가 고정한다.
    */
   private get _layout(): ColumnLayout {
-    return columnLayout(this.columns, {
+    return columnLayout(this.columns.filter((_, i) => !this._folded.has(i)), {
       checkbox: !!this.selectable,
-      expand: this.expandable,
+      expand: this._hasExpandColumn,
       actions: this._hasActionsColumn && !this._foldsActions,
       actionsMenu: this._hasActionsColumn && this._foldsActions,
     });
@@ -539,6 +668,7 @@ export class URichTable extends LitElement {
             ${this._renderBody()}
             ${this.addable ? this._renderNewRow() : ''}
           </tbody>
+          ${this._renderFooter()}
         </table>`}
       </div>
       ${this._renderSelectionBar()}
@@ -712,8 +842,8 @@ export class URichTable extends LitElement {
                 @change=${this._onSelectAll} />
             </label>
           </th>` : ''}
-          ${this.expandable ? html`<th class="expand-cell" data-cell data-row=${HEADER_ROW} data-col=${EXPAND_COL} tabindex=${this._isTabStop(HEADER_ROW, EXPAND_COL) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, EXPAND_COL)}></th>` : ''}
-          ${this.columns.map((col, colIdx) => html`
+          ${this._hasExpandColumn ? html`<th class="expand-cell" data-cell data-row=${HEADER_ROW} data-col=${EXPAND_COL} tabindex=${this._isTabStop(HEADER_ROW, EXPAND_COL) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, EXPAND_COL)}></th>` : ''}
+          ${this.columns.map((col, colIdx) => this._folded.has(colIdx) ? nothing : html`
             <th data-cell data-row=${HEADER_ROW} data-col=${colIdx} tabindex=${this._isTabStop(HEADER_ROW, colIdx) ? '0' : '-1'} @focusin=${(e: FocusEvent) => { this._onCellFocus(HEADER_ROW, colIdx); this._onHeaderHintFocus(e); }}
               class=${col.sortable ? 'sortable' : ''}
               style=${this._headerStyle(col)}
@@ -745,8 +875,8 @@ export class URichTable extends LitElement {
     return html`
       <tr class="filter-row">
         ${this.selectable ? html`<td data-cell data-row=${FILTER_ROW} data-col=${this._selectCol} tabindex=${this._isTabStop(FILTER_ROW, this._selectCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(FILTER_ROW, this._selectCol)}></td>` : ''}
-        ${this.expandable ? html`<td data-cell data-row=${FILTER_ROW} data-col=${EXPAND_COL} tabindex=${this._isTabStop(FILTER_ROW, EXPAND_COL) ? '0' : '-1'} @focusin=${() => this._onCellFocus(FILTER_ROW, EXPAND_COL)}></td>` : ''}
-        ${this.columns.map((col, colIdx) => html`
+        ${this._hasExpandColumn ? html`<td data-cell data-row=${FILTER_ROW} data-col=${EXPAND_COL} tabindex=${this._isTabStop(FILTER_ROW, EXPAND_COL) ? '0' : '-1'} @focusin=${() => this._onCellFocus(FILTER_ROW, EXPAND_COL)}></td>` : ''}
+        ${this.columns.map((col, colIdx) => this._folded.has(colIdx) ? nothing : html`
           <td data-cell data-row=${FILTER_ROW} data-col=${colIdx} tabindex=${this._isTabStop(FILTER_ROW, colIdx) ? '0' : '-1'} @focusin=${() => this._onCellFocus(FILTER_ROW, colIdx)}>
             ${col.filterable ? (
               col.filterType === 'select' && col.options
@@ -824,7 +954,7 @@ export class URichTable extends LitElement {
           </div>` : nothing}
         </li>`;
       })}
-    </ul>`;
+    </ul>${this._renderCardsFooter(visible)}`;
   }
 
   /** 카드 클릭 = 행 열기 — 카드 안의 컨트롤(체크박스 · 단추 · 링크)을 누른 것은 그 컨트롤의 일이다. */
@@ -861,6 +991,7 @@ export class URichTable extends LitElement {
       const text = noMatch ? (this.noMatchingMessage || messages.text('noMatch')) : (this.emptyMessage || messages.text('empty'));
       return html`<tr><td class="state-cell" colspan=${this._colSpan()}><div class="empty-message">${text}</div></td></tr>`;
     }
+    const foldedFields = this._foldedFields;
     return this._view.map((row, rowIdx) => {
       const rowId = this._rowId(row, rowIdx);
       const isSelected = this.selectedIds.has(rowId);
@@ -888,7 +1019,7 @@ export class URichTable extends LitElement {
               </label>
             </td>
           ` : ''}
-          ${this.expandable ? html`
+          ${this._hasExpandColumn ? html`
             <td class="expand-cell ${this._isFocusedCell(rowIdx, EXPAND_COL) ? 'focused-cell' : ''}"
               data-cell data-row=${rowIdx} data-col=${EXPAND_COL}
               tabindex=${this._isTabStop(rowIdx, EXPAND_COL) ? '0' : '-1'}
@@ -898,7 +1029,7 @@ export class URichTable extends LitElement {
                 @click=${() => this._onExpandToggle(row, rowId)}>${isExpanded ? '▼' : '▶'}</button>
             </td>
           ` : ''}
-          ${this.columns.map((col, colIdx) => this._renderCell(row, rowIdx, col, colIdx))}
+          ${this.columns.map((col, colIdx) => this._folded.has(colIdx) ? nothing : this._renderCell(row, rowIdx, col, colIdx))}
           ${this._hasActionsColumn ? html`<td class="actions-cell pinned-end ${this._foldsActions ? 'with-primary' : ''} ${this._isFocusedCell(rowIdx, this._actionsCol) ? 'focused-cell' : ''}"
             data-cell data-row=${rowIdx} data-col=${this._actionsCol}
             tabindex=${this._isTabStop(rowIdx, this._actionsCol) ? '0' : '-1'}
@@ -907,9 +1038,14 @@ export class URichTable extends LitElement {
             ${this._renderRowActions(row, '-1')}
           </td>` : ''}
         </tr>
-        ${isExpanded && this.detailRenderer ? html`
+        ${isExpanded && (foldedFields.length > 0 || (this.expandable && this.detailRenderer)) ? html`
           <tr class="detail-row">
-            <td colspan=${this._colSpan()}>${this.detailRenderer(row)}</td>
+            <td colspan=${this._colSpan()}>
+              ${foldedFields.length > 0 ? html`<dl class="card-fields folded-fields" part="folded-fields">
+                ${foldedFields.map(col => html`<div class="card-field"><dt>${col.label}</dt><dd><bdi>${this._renderCellContent(col, row[col.key], row)}</bdi></dd></div>`)}
+              </dl>` : nothing}
+              ${this.expandable && this.detailRenderer ? this.detailRenderer(row) : nothing}
+            </td>
           </tr>
         ` : ''}
         ${hasError ? html`
@@ -1084,8 +1220,8 @@ export class URichTable extends LitElement {
     return html`
       <tr class="new-row">
         ${this.selectable ? html`<td class="checkbox-cell"><span class="new-row-marker">+</span></td>` : ''}
-        ${this.expandable ? html`<td></td>` : ''}
-        ${this.columns.map((col, colIdx) => html`
+        ${this._hasExpandColumn ? html`<td></td>` : ''}
+        ${this.columns.map((col, colIdx) => this._folded.has(colIdx) ? nothing : html`
           <td>
             ${col.editable !== false ? html`
               <input class=${col.type === 'number' ? 'numeric' : nothing} placeholder=${col.label} aria-label=${messages.text('newRowColumn', { col: col.label })}
@@ -1232,10 +1368,10 @@ export class URichTable extends LitElement {
   private _isTabStop(rowIdx: number, colIdx: number): boolean {
     const f = this.focusedCell;
     const inView = f && f.rowIndex >= this._topRow && f.rowIndex < this._view.length
-      && f.colIndex >= this._firstCol && f.colIndex <= this._lastCol;
+      && f.colIndex >= this._firstCol && f.colIndex <= this._lastCol && !this._folded.has(f.colIndex);
     if (inView) return f.rowIndex === rowIdx && f.colIndex === colIdx;
     // 처음 들어올 때: 본문 첫 행 첫 데이터 칸(종전 그대로) — 본문이 비면 머리 줄 첫 칸이 그리드의 Tab 정지점이다.
-    return this._view.length > 0 ? rowIdx === 0 && colIdx === 0 : rowIdx === HEADER_ROW && colIdx === this._firstCol;
+    return this._view.length > 0 ? rowIdx === 0 && colIdx === this._firstDataCol : rowIdx === HEADER_ROW && colIdx === (this._firstCol < 0 ? this._firstCol : this._firstDataCol);
   }
 
   /** 셀 이동이 닿는 가장 위 행 — 머리 줄. 필터 줄은 그려질 때만 그 아래 행이다. */
@@ -1270,7 +1406,19 @@ export class URichTable extends LitElement {
    * 앞쪽 제어 열(선택 · 펼침)은 음수, 행 동작 열은 `columns.length` 다. APG Grid: 셀 안의 위젯은 Tab 정지점이
    * 아니라 셀 이동으로 닿는다 — 선택 체크박스가 행마다 Tab 정지점이면 25행 표 하나를 지나는 데 Tab 이 27번 든다.
    */
-  private get _firstCol(): number { return -((this.selectable ? 1 : 0) + (this.expandable ? 1 : 0)); }
+  private get _firstCol(): number { return -((this.selectable ? 1 : 0) + (this._hasExpandColumn ? 1 : 0)); }
+  /** 접히지 않은 첫 데이터 열. */
+  private get _firstDataCol(): number {
+    let i = 0;
+    while (this._folded.has(i)) i++;
+    return i;
+  }
+  /** 셀 이동이 닿는 열 번호 — 읽는 순서, 접힌 열은 뺀다. */
+  private get _colOrder(): number[] {
+    const out: number[] = [];
+    for (let c = this._firstCol; c <= this._lastCol; c++) if (!this._folded.has(c)) out.push(c);
+    return out;
+  }
   private get _selectCol(): number { return this._firstCol; }
   private get _actionsCol(): number { return this.columns.length; }
   private get _lastCol(): number { return this.columns.length - 1 + (this._hasActionsColumn ? 1 : 0); }
@@ -1601,10 +1749,10 @@ export class URichTable extends LitElement {
   }
 
   private _colSpan(): number {
-    let span = this.columns.length;
+    let span = this.columns.length - this._folded.size;
     if (this._hasActionsColumn) span++;
     if (this.selectable) span++;
-    if (this.expandable) span++;
+    if (this._hasExpandColumn) span++;
     return span;
   }
 
@@ -1707,6 +1855,8 @@ export class URichTable extends LitElement {
     this._wrapObserver = new ResizeObserver(() => {
       wrap.style.setProperty('--_visible-inline-size', `${wrap.clientWidth}px`);
       this._syncOverflow();
+      // 표의 폭은 다시 그리지 않아도 바뀐다(늦게 온 웹 글꼴 · 이미지) — 카드 판정의 근거도 그때 다시 잰다.
+      this._measureTableNeed();
     });
     this._wrapObserver.observe(wrap);
     this._syncOverflow();
@@ -1773,7 +1923,7 @@ export class URichTable extends LitElement {
       && (this.focusedCell.colIndex < 0 || this.focusedCell.colIndex >= this.columns.length)) {
       const { rowIndex, colIndex } = this.focusedCell;
       const r = this._view[rowIndex];
-      if (colIndex === EXPAND_COL && this.expandable && r) {
+      if (colIndex === EXPAND_COL && this._hasExpandColumn && r) {
         e.preventDefault();
         this._onExpandToggle(r, this._rowId(r, rowIndex));
       } else if (colIndex === this._actionsCol) {
@@ -1880,7 +2030,9 @@ export class URichTable extends LitElement {
 
   private _moveFocus(dx: number, dy: number): void {
     if (!this.focusedCell) return;
-    const newCol = Math.max(this._firstCol, Math.min(this._lastCol, this.focusedCell.colIndex + dx));
+    const order = this._colOrder;
+    const at = Math.max(0, order.indexOf(this.focusedCell.colIndex));
+    const newCol = order[Math.max(0, Math.min(order.length - 1, at + dx))];
     let newRow = this.focusedCell.rowIndex + dy;
     // 그려지지 않은 필터 줄은 건너뛴다.
     if (newRow === FILTER_ROW && !this._hasFilterRow) newRow += dy < 0 ? -1 : 1;
