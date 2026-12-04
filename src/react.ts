@@ -12,8 +12,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import { createComponent, type EventName } from '@lit/react';
 import type { ReactiveController, ReactiveControllerHost, TemplateResult } from 'lit';
 
-import './utilities/shadowDomProtection';
-
 import { USimpleSheet } from './components/simple-sheet/USimpleSheet';
 import type { SimpleSheetEventMap } from './components/simple-sheet/USimpleSheet';
 import { UDataView, type DataViewEventMap } from './components/data-view/UDataView';

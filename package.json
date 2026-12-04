@@ -33,7 +33,6 @@
       "import": "./src/index.js"
     },
     "./dist/*": "./src/*",
-    "./init": "./src/init.js",
     "./react": {
       "types": "./src/react.d.ts",
       "import": "./src/react.js"
@@ -54,12 +53,8 @@
     "./src/components/u-record-picker/URecordPicker.ts",
     "./dist/index.js",
     "./src/index.ts",
-    "./dist/init.js",
-    "./src/init.ts",
     "./dist/react.js",
-    "./src/react.ts",
-    "./dist/utilities/shadowDomProtection.js",
-    "./src/utilities/shadowDomProtection.ts"
+    "./src/react.ts"
   ],
   "scripts": {
     "preversion": "node -e \"if(require('fs').existsSync('../../scripts/preversion-check.mjs'))require('child_process').execFileSync('node',['../../scripts/preversion-check.mjs'],{stdio:'inherit'})\"",

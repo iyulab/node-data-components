@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking — importing the package no longer replaces the `adoptedStyleSheets` setter of `ShadowRoot.prototype`, and the
+  `@iyulab/data-components/init` entry that installed it early is gone.** The wrapper reached every shadow root on the page:
+  emptying the sheets of an element of another library had no effect, in production too. It was written for a style injection
+  the package no longer does, and no element here needs it. Migration: delete `import '@iyulab/data-components/init'`.
+
 ### Added
 
 - **A totals row in `u-rich-table`.** A column's `aggregate` (`'sum'` · `'avg'` · `'count'` · `'min'` · `'max'`, or a function)
