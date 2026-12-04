@@ -1688,13 +1688,11 @@ export class URichTable extends LitElement {
       e.preventDefault();
       const inputs = Array.from(this.shadowRoot?.querySelectorAll('.new-row input') ?? []) as HTMLInputElement[];
       const newRow: Record<string, unknown> = {};
-      this.columns.forEach((col, i) => {
-        if (col.editable !== false && inputs[i]) {
-          let val: unknown = inputs[i].value;
-          if (col.type === 'number') val = Number(val);
-          newRow[col.key] = val;
-        }
-      });
+      // 입력의 열은 자기가 안다(`data-new-col`) — 값을 받지 않는 열은 입력이 없어 순서가 열 번호와 어긋난다.
+      for (const input of inputs) {
+        const col = this.columns[Number(input.dataset.newCol)];
+        newRow[col.key] = col.type === 'number' ? Number(input.value) : input.value;
+      }
 
       this._emit('row-create', { row: newRow });
 
@@ -1702,10 +1700,8 @@ export class URichTable extends LitElement {
       inputs.forEach(input => input.value = '');
       inputs[0]?.focus();
     } else if (e.key === 'Tab' && !e.shiftKey) {
-      const target = e.target as HTMLInputElement;
-      const colIdx = Number(target.dataset.newCol);
-      // 마지막 컬럼이면 Enter와 동일
-      if (colIdx >= this.columns.filter(c => c.editable !== false).length - 1) {
+      // 마지막 입력이면 Enter와 동일
+      if (e.target === [...this.renderRoot.querySelectorAll('.new-row input')].pop()) {
         e.preventDefault();
         this._onNewRowKeyDown(new KeyboardEvent('keydown', { key: 'Enter' }));
       }

@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- **The new row puts each value under its own column.** With a column it takes no value for (`editable: false`) before others,
+  the values shifted by one column and Tab submitted the row from the wrong field.
 - **`layout="auto"` re-measures when the table's width changes without a redraw** — a web font that arrives late could leave
   the choice between table and cards on the old width.
 
