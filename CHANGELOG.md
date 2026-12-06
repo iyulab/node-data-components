@@ -2,7 +2,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`u-rich-table` names what a test, a walkthrough or a screen reader looks for.** The actions column header has an
+  accessible name (the locale's «Actions») where it had none, and `actions-label` gives it visible text. Header, body and
+  totals cells carry `data-col-key` (the column's `key`; `data-col` is a position that changes when columns fold).
+  `rowAttributes: (row) => ({ 'data-status': row.status })` puts `data-*` attributes on a row and its card, to find a row
+  by a value that is not its key; other names are ignored with a warning.
+- **`unpaged` on `u-rich-table`**: a list that loads its whole set shows every row and, in place of the pager, only the
+  count («40 in total») — no page buttons with a single page behind them.
+- **`ColumnDef.cardLabel`**: a shorter label for a column's line in a card.
+
 ### Fixed
+
+- **A card line whose `render` returns nothing (`nothing`, `null`, `undefined`, blank text) is left out**, as the type
+  documentation said; it stood as a label with an empty value. An empty array is an empty value too.
 
 - **In `u-rich-table` the row actions shown as text, the error messages and the hovered expand button; the error state
   of `u-data-view`; the error of the record picker dialog; and the coloured number formats of `u-simple-sheet` are

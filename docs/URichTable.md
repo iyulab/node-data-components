@@ -96,6 +96,9 @@ table.data = rows.map(r => ({ ...r, _id: r.userId }));
 | `pageSize` | `number` | `25` | 페이지당 행 수 |
 | `pageSizes` | `number[]` | `[25, 50, 100]` | 페이저가 고르게 하는 크기 — 비우면 선택을 그리지 않는다. 속성: `page-sizes="20,50,100"` |
 | `hidePagination` | `boolean` | `false` | 페이저를 그리지 않는다 — 같은 소스에 묶은 `u-pagination` 을 따로 쓰는 목록(페이저가 둘 그려지지 않게) |
+| `unpaged` | `boolean` | `false` | 쪽을 나누지 않는다 — 모든 행을 한 쪽에 두고 페이저 대신 건수만 적는다(«전체 40건»). 한 번에 다 받는 목록용. `hidePagination` 이 이긴다(`0.62.0~`) |
+| `actionsLabel` | `string` | `''` | 작업 열 머리 칸의 보이는 글자(속성 `actions-label`). 없으면 글자 없이 접근 가능한 이름(로케일 «작업»)만 둔다(`0.62.0~`) |
+| `rowAttributes` | `(row) => Record<string, string>` | — | 행(`tr`) · 카드(`li`)에 붙일 `data-*` 속성 — 키가 아닌 업무 값으로 줄을 찾을 때. 다른 이름과 표가 스스로 다는 이름은 경고와 함께 무시한다(`0.62.0~`) |
 | `page` | `number` | `0` | 현재 페이지 (**0 기준** — 페이저는 1부터 보인다) |
 | `sortCriteria` | `SortCriteria[]` | `[]` | 정렬 `[{ key, direction }]`(길이 0·1) — 헤더 표시. 서버 모드에서 복원한 정렬을 넘긴다 |
 | `dataMode` | `'client' \| 'server'` | `'server'` | 필터 행·정렬·페이지를 누가 적용하는가 — `'client'` 면 `data` 전체를 표가 직접 거르고 정렬하고 나눈다(`totalCount` 무시, 이벤트는 그대로). 속성명 `data-mode` |
@@ -239,7 +242,8 @@ interface ColumnDef {
   editable?:   boolean | ((row, col) => boolean); // 이 열만 편집 허용 (표의 editable 이 켜져 있을 때). 함수면 행마다 — 행 상태로 잠기는 칸
   filterable?: boolean;                   // 이 열만 필터 칸을 받는다 (표의 filterable과 함께 필요)
   filterType?: 'text' | 'select';
-  card?:       'title' | 'hidden' | 'always'; // 카드로 그릴 때(좁은 화면) — title 이 카드 제목(없으면 첫 열), hidden 은 뺀다, 값이 빈 줄은 빠진다(render 가 있거나 always 면 남는다)
+  card?:       'title' | 'hidden' | 'always'; // 카드로 그릴 때(좁은 화면) — title 이 카드 제목(없으면 첫 열), hidden 은 뺀다, 값이 빈 줄(빈 배열 포함)은 빠진다 — render 가 있으면 render 가 아무것도 돌려주지 않을 때 빠진다, always 면 남는다
+  cardLabel?:  string;                    // 카드에서 쓸 짧은 라벨(없으면 label)
   hideBelow?:  number;                    // 표의 폭이 이 px 보다 좁으면 접는다 — 값은 펼친 행에 남는다
   aggregate?:  'sum' | 'avg' | 'count' | 'min' | 'max' | ((values, rows) => unknown); // 합계 줄 — data-mode="client"
   required?:   boolean;
@@ -332,7 +336,9 @@ table.deletable = true; // 삭제는 메뉴의 마지막 항목
 
 시험 · 자동화 · 화면 안내가 «이 레코드의 줄» 을 찾도록 표의 행(`tr`)과 카드(`li`)는 `data-row-key`(`rowKey` 의 값)를, 작업
 단추와 메뉴 항목은 `data-action`(그 동작의 `event`, 내장 삭제는 `row-delete`)을 갖습니다. «⋯» 단추는 `part="row-more"` 입니다.
-키가 없는 행에는 `data-row-key` 가 없습니다.
+키가 없는 행에는 `data-row-key` 가 없습니다. 머리 · 본문 · 합계 칸은 `data-col-key`(열의 `key` — `data-col` 은 열을 접으면 바뀌는
+위치)를 갖습니다. 키가 아닌 업무 값(상태 · 코드 · 제목)으로 줄을 찾아야 하면 `rowAttributes` 로 `data-*` 속성을 붙입니다.
+작업 열 머리 칸은 보이는 글자 없이 접근 가능한 이름(«작업»)을 갖고, `actions-label` 을 주면 그 글자가 보입니다.
 
 ```typescript
 const row = table.shadowRoot.querySelector('[data-row-key="SO-1042"]');

@@ -1,4 +1,4 @@
-import type { TemplateResult } from 'lit';
+import type { TemplateResult, nothing } from 'lit';
 import type { ColumnAggregate } from './utils/aggregate.js';
 // src/components/u-rich-table/types.ts
 
@@ -38,9 +38,10 @@ export interface ColumnDef {
   badgeColors?: Record<string, string>;
   /**
    * Draws the cell's content: a string, an element, or a Lit template — the same three the expanded row's
-   * `detailRenderer` takes. `URichTableReact` also takes a React node.
+   * `detailRenderer` takes. `URichTableReact` also takes a React node. Returning nothing (`nothing`, `null`,
+   * `undefined`) leaves the cell empty and, in a card, leaves the line out.
    */
-  render?: (value: unknown, row: Record<string, unknown>) => string | HTMLElement | TemplateResult;
+  render?: (value: unknown, row: Record<string, unknown>) => string | HTMLElement | TemplateResult | typeof nothing | null | undefined;
   /** Cell alignment. Logical values, so right-to-left locales mirror. Default: `end` for `number`, else `start`. */
   align?: ColumnAlign;
   /** Header alignment. Default: the cell alignment — a header sits over its values. */
@@ -56,11 +57,13 @@ export interface ColumnDef {
   /**
    * The column's place in a card, when the table draws its rows as cards (`layout="cards"`, or a narrow `auto`):
    * `title` heads the card (the first column does when none says so), `hidden` leaves the column out of the card.
-   * Other columns are written under the title as label and value — a row whose value is empty (`null`, `undefined`,
-   * blank text) leaves that line out, unless the column has a `render` (it decides what an empty value shows) or says
-   * `always`.
+   * Other columns are written under the title as label and value — a line is left out when the value is empty
+   * (`null`, `undefined`, blank text, an empty array), or, for a column with a `render`, when the render returns nothing
+   * (`nothing`, `null`, `undefined`, blank text). `always` keeps the line in either case.
    */
   card?: 'title' | 'hidden' | 'always';
+  /** The label of the column's line in a card, when the header text is too long for a narrow card. Defaults to `label`. */
+  cardLabel?: string;
   /** The filter cell: `text` (a «contains» search — a `text` model) or `select` (one of `options` — an `equals` model). */
   filterType?: 'text' | 'select';
   /**

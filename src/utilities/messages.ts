@@ -30,7 +30,7 @@ export type DataMessageKey =
   | 'viewGrid' | 'viewList' | 'viewTable' | 'itemCount' | 'viewLayout'
   | 'deleteRow' | 'moreActions' | 'expandRow' | 'collapseRow' | 'selectAllOnPage' | 'selectRow'
   | 'columnMenu' | 'autoFitWidth' | 'wider' | 'narrower'
-  | 'pagination' | 'paginationOf'
+  | 'pagination' | 'paginationOf' | 'actions' | 'totalCount'
   | 'filterColumn' | 'newRowColumn' | 'sheet';
 
 export const messages = Locale.namespace<DataMessageKey>('@iyulab/data-components');
@@ -69,6 +69,8 @@ messages.register('en', {
   narrower: 'Narrower',
   pagination: 'Pagination',
   paginationOf: '{name} pagination',
+  actions: 'Actions',
+  totalCount: '{total} in total',
   filterColumn: 'Filter {col}',
   newRowColumn: 'New row: {col}',
 });
@@ -107,6 +109,8 @@ messages.register('ko', {
   narrower: '좁게',
   pagination: '페이지 이동',
   paginationOf: '{name} 페이지 이동',
+  actions: '작업',
+  totalCount: '전체 {total}건',
   filterColumn: '{col} 필터',
   newRowColumn: '새 행: {col}',
 });

@@ -10,7 +10,7 @@
 import React, { forwardRef, useCallback, useEffect, useMemo, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { createComponent, type EventName } from '@lit/react';
-import type { ReactiveController, ReactiveControllerHost, TemplateResult } from 'lit';
+import { nothing, type ReactiveController, type ReactiveControllerHost, type TemplateResult } from 'lit';
 
 import { USimpleSheet } from './components/simple-sheet/USimpleSheet';
 import type { SimpleSheetEventMap } from './components/simple-sheet/USimpleSheet';
@@ -122,7 +122,7 @@ const BaseURichTableReact = createComponent({
  * 동작하는데 타입에서 거부**된다.
  */
 export interface ColumnDefReact extends Omit<ColumnDef, 'render'> {
-  render?: (value: unknown, row: Record<string, unknown>) => React.ReactNode | HTMLElement | TemplateResult;
+  render?: (value: unknown, row: Record<string, unknown>) => React.ReactNode | HTMLElement | TemplateResult | typeof nothing;
 }
 
 /**
@@ -211,7 +211,7 @@ function wrapColumnsForReact(columns: ColumnDefReact[] | undefined, pool: ReactR
       render: (value, row) => {
         const result = originalRender(value, row);
         if (typeof result === 'string' || result instanceof HTMLElement || isTemplateResult(result)) return result;
-        if (result == null || typeof result === 'boolean') return '';
+        if (result == null || typeof result === 'boolean' || result === nothing) return nothing;
         return pool.mount(`${col.key}::${poolRowId(row, rowKey())}`, result);
       },
     };

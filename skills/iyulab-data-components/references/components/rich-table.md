@@ -265,8 +265,10 @@ written on its own line of the footer.
 
 A table does not suit a phone — columns are squeezed or scroll sideways. Under `layout="auto"` (the default) the table
 draws its rows as **cards** there: the first column (or the one with `card: 'title'`) heads each card, the other columns
-follow as label and value (`card: 'hidden'` leaves one out). A line whose value is empty (`null`, `undefined`, blank text)
-is left out — a card says what a row has, not what it lacks; a column with a `render`, or `card: 'always'`, keeps it.
+follow as label and value (`card: 'hidden'` leaves one out). A line whose value is empty (`null`, `undefined`, blank text,
+an empty array) is left out — a card says what a row has, not what it lacks; for a column with a `render`, the line is
+left out when the render returns nothing (`nothing`, `null`, `undefined`, blank text). `card: 'always'` keeps it, and
+`cardLabel` gives a column a shorter label in the card.
 
 - **When**: the screen is narrower than `card-breakpoint` (600px by default), or the table sits in a narrower place on a
   wide screen and its columns do not fit. A table that fits a narrow place — a lookup dialog sized to its content —
@@ -301,6 +303,9 @@ is left out — a card says what a row has, not what it lacks; a column with a `
 | `pageSize` | `number` | `25` | | Rows per page |
 | `pageSizes` | `number[]` | `[25, 50, 100]` | | The sizes the pager offers; empty hides that choice. Attribute: `page-sizes="20,50,100"` |
 | `hidePagination` | `boolean` | `false` | | Draws no pager — for a list that pages with its own `u-pagination` bound to the same source, so the screen does not show two |
+| `unpaged` | `boolean` | `false` | | Does not page: every row is on one page and, in place of the pager, the table writes only the count («40 in total») — for a list that loads its whole set. `hidePagination` still wins (`0.62.0~`) |
+| `actionsLabel` | `string` | `''` | | Visible text of the actions column header (attribute `actions-label`). Without it the header has no text but keeps an accessible name, the locale's «Actions» (`0.62.0~`) |
+| `rowAttributes` | `(row) => Record<string, string>` | — | | Extra `data-*` attributes on a row's `tr` or card `li` — to find a row by a business value that is not its key. Other names, and the ones the table sets itself, are ignored with a warning (`0.62.0~`) |
 | `hideToolbar` | `boolean` | `false` | | Draws no toolbar and no selection bar — for a table in a host that shows the selection and its actions itself (a `u-list-page` toolbar with a `u-action-bar`), so the screen does not say "3 selected" twice. `toolbar-end`, `bulk-actions` and the add-row button go with it; selection, `selection-change` and `:state(selected)` stay (`0.51.0~`) |
 | `page` | `number` | `0` | | Zero-based page (the pager shows it from 1) |
 | `sortCriteria` | `SortCriteria[]` | `[]` | | Sort shown in the header, `[{ key, direction }]` (0 or 1 entries). Pass a restored sort in server mode |
@@ -343,6 +348,7 @@ The pager is `u-pagination` (`@iyulab/components`) — the same pager a list use
 | `selection-bar` | The bar below the rows that carries the count and bulk actions when the toolbar has nothing else |
 | `selection-info` | The selection count ("3 selected") |
 | `bulk-actions` | The box around the `bulk-actions` slot |
+| `count-summary` | The count line an `unpaged` table writes in place of the pager |
 | `cards` | The list of cards that replaces the table on narrow screens (`layout`) |
 | `card` | One row's card |
 | `card-title` | The card's title (the `card: 'title'` column, or the first) |
@@ -426,6 +432,7 @@ type SelectionChange = RichTableEventMap['selection-change'];
 | `filterable` | `boolean` | Column appears in the filter row |
 | `filterType` | `'text'\|'select'` | Filter control — `text` makes a `contains` model, `select` an `equals` model |
 | `card` | `'title'\|'hidden'\|'always'` | The column's place in a card: `title` heads it (the first column does otherwise), `hidden` leaves it out, `always` keeps the line when the value is empty |
+| `cardLabel` | `string` | The label of the column's line in a card, when the header text is too long for a narrow card. Defaults to `label` (`0.62.0~`) |
 | `hideBelow` | `number` | Folds the column away while the table is narrower than this many pixels; its value stays in the expanded row — see *Middle widths* |
 | `aggregate` | `'sum'\|'avg'\|'count'\|'min'\|'max'\|(values, rows) => unknown` | The column's entry in the totals row, over the filtered rows — needs `data-mode="client"` |
 | `validator` | `(value, row) => string \| null` | Returns an error message, or `null` when valid |
@@ -482,7 +489,13 @@ table.rowActions = [
 
 To point at a record from a test, a script or a guided tour: rows (`tr`) and cards (`li`) carry `data-row-key` (the
 `rowKey` value — absent on a row without a key), action buttons and menu items carry `data-action` (the action's `event`;
-`row-delete` for the built-in delete), and the «⋯» button is `part="row-more"`.
+`row-delete` for the built-in delete), and the «⋯» button is `part="row-more"`. Header, body and totals cells carry
+`data-col-key` (the column's `key` — `data-col` is a position that changes when columns fold). To find a row by a business
+value that is not its key (a status, a code, a title), give `rowAttributes` — `(row) => ({ 'data-status': row.status })`;
+only `data-*` names the table does not set itself are taken (`0.62.0~`).
+
+The actions column header has an accessible name (the locale's «Actions») and no visible text; `actions-label` gives it
+visible text.
 
 While a table scrolls sideways its actions column stays pinned to the end edge.
 

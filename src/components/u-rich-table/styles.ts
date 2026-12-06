@@ -537,7 +537,9 @@ export const richTableStyles = css`
 
   /* 페이저는 u-pagination 이다 — 버튼·선택·좁은 폭의 줄바꿈은 그 컴포넌트의 것이고, 여기서는 표 아래 띠(면 · 위 선 ·
      안쪽 여백)만 정한다. */
-  .pagination {
+  /* 쪽을 나누지 않는 표(unpaged)의 건수 줄도 페이저와 같은 띠에 선다. */
+  .pagination,
+  .count-summary {
     flex: 0 0 auto;
     display: block;
     padding: 6px 12px;

@@ -30,6 +30,7 @@ import '@iyulab/components/dist/components/menu-item/UMenuItem.js';
 import '@iyulab/components/dist/components/divider/UDivider.js';
 import type { PageChangeDetail } from '@iyulab/components/dist/components/pagination/UPagination.js';
 import { delegate } from '@iyulab/components/dist/utilities/listenInShadow.js';
+import { dataAttributes } from './utils/data-attributes.js';
 
 /** 펼침 열의 셀 이동 번호 — 앞쪽 제어 열은 음수다(`_firstCol` 참조). 선택 열은 펼침 열이 있으면 그 앞(-2). */
 const EXPAND_COL = -1;
@@ -117,6 +118,25 @@ export class URichTable extends LitElement {
    * the screen does not show two pagers.
    */
   @property({ type: Boolean, attribute: 'hide-pagination' }) hidePagination = false;
+  /**
+   * Does not page: every row is on one page, and in place of the pager the table writes only the count («40 in
+   * total»). For a list that loads its whole set at once. In `data-mode="client"` the table stops slicing by
+   * `pageSize`; in `server` mode the source is expected to hand every row, and the count is `totalCount`.
+   * `hide-pagination` still wins (no line at all).
+   */
+  @property({ type: Boolean }) unpaged = false;
+  /**
+   * The visible name of the row-actions column header. Without it the header shows no text but keeps an accessible
+   * name (the locale's «Actions»), so a screen reader never meets a nameless column.
+   */
+  @property({ attribute: 'actions-label' }) actionsLabel = '';
+  /**
+   * Extra `data-*` attributes for a row's element (`tr`, or the card `li`) — for tests, walkthroughs and automation
+   * that find a row by a business value the row key is not (a status, a code, a title). Names that do not start with
+   * `data-` are ignored with a development warning; the table's own `data-row-key` and the cell attributes are not
+   * overridable.
+   */
+  @property({ attribute: false }) rowAttributes?: (row: Record<string, unknown>) => Record<string, string>;
   /**
    * Hides the built-in toolbar and the selection bar below the rows — for a table inside a host that shows the selection
    * and its actions itself (a `u-list-page` toolbar with a `u-action-bar`), so the screen does not say «3 selected»
@@ -347,10 +367,14 @@ export class URichTable extends LitElement {
     const ordered = sort ? sortRows(filtered, sort, this.columns) : filtered;
     this._viewTotal = ordered.length;
     this._computeAggregates(ordered);
-    const pages = Math.max(1, Math.ceil(ordered.length / this.pageSize));
-    if (this.page > pages - 1) this.page = pages - 1;
-    const start = this.page * this.pageSize;
-    this._view = ordered.slice(start, start + this.pageSize);
+    if (this.unpaged) {
+      this._view = ordered;
+    } else {
+      const pages = Math.max(1, Math.ceil(ordered.length / this.pageSize));
+      if (this.page > pages - 1) this.page = pages - 1;
+      const start = this.page * this.pageSize;
+      this._view = ordered.slice(start, start + this.pageSize);
+    }
     this._followEditingRow();
   }
 
@@ -453,7 +477,9 @@ export class URichTable extends LitElement {
         ${shown.map(col => {
           const content = html`<bdi>${this._footerContent(col) ?? ''}</bdi>`;
           const align = `text-align: ${effectiveAlign(col)}`;
-          return col === lead ? html`<th scope="row" style=${align}>${content}</th>` : html`<td style=${align}>${content}</td>`;
+          return col === lead
+            ? html`<th scope="row" data-col-key=${col.key} style=${align}>${content}</th>`
+            : html`<td data-col-key=${col.key} style=${align}>${content}</td>`;
         })}
         ${this._hasActionsColumn ? html`<td class="pinned-end"></td>` : ''}
       </tr>
@@ -849,7 +875,7 @@ export class URichTable extends LitElement {
           </th>` : ''}
           ${this._hasExpandColumn ? html`<th class="expand-cell" data-cell data-row=${HEADER_ROW} data-col=${EXPAND_COL} tabindex=${this._isTabStop(HEADER_ROW, EXPAND_COL) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, EXPAND_COL)}></th>` : ''}
           ${this.columns.map((col, colIdx) => this._folded.has(colIdx) ? nothing : html`
-            <th data-cell data-row=${HEADER_ROW} data-col=${colIdx} tabindex=${this._isTabStop(HEADER_ROW, colIdx) ? '0' : '-1'} @focusin=${(e: FocusEvent) => { this._onCellFocus(HEADER_ROW, colIdx); this._onHeaderHintFocus(e); }}
+            <th data-cell data-row=${HEADER_ROW} data-col=${colIdx} data-col-key=${col.key} tabindex=${this._isTabStop(HEADER_ROW, colIdx) ? '0' : '-1'} @focusin=${(e: FocusEvent) => { this._onCellFocus(HEADER_ROW, colIdx); this._onHeaderHintFocus(e); }}
               class=${col.sortable ? 'sortable' : ''}
               style=${this._headerStyle(col)}
               aria-description=${col.description ?? nothing}
@@ -870,7 +896,8 @@ export class URichTable extends LitElement {
                 : html`${col.label}${this._renderHeaderHint(col)}`}
             </th>
           `)}
-          ${this._hasActionsColumn ? html`<th class="actions-cell pinned-end ${this._hasPrimaryAction ? 'with-primary' : ''}" data-cell data-row=${HEADER_ROW} data-col=${this._actionsCol} tabindex=${this._isTabStop(HEADER_ROW, this._actionsCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, this._actionsCol)}></th>` : ''}
+          ${this._hasActionsColumn ? html`<th class="actions-cell pinned-end ${this._hasPrimaryAction ? 'with-primary' : ''}" data-cell data-row=${HEADER_ROW} data-col=${this._actionsCol} tabindex=${this._isTabStop(HEADER_ROW, this._actionsCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, this._actionsCol)}
+            aria-label=${this.actionsLabel ? nothing : messages.text('actions')}>${this.actionsLabel || nothing}</th>` : ''}
         </tr>
       </thead>
     `;
@@ -934,6 +961,7 @@ export class URichTable extends LitElement {
         const custom = this.renderCard?.(row, rowIdx);
         return html`<li class="card ${isSelected ? 'selected' : ''}" part="card" tabindex="0"
             data-row-key=${ifDefined(rowKeyOf(row, this.rowKey))}
+            ${dataAttributes(this._rowAttributesOf(row))}
             ${delegate<MouseEvent>('click', (e, card) => this._onCardClick(e, rowIdx, card))}
             @keydown=${(e: KeyboardEvent) => this._onCardKeyDown(e, rowIdx)}>
           ${this.selectable ? html`<label class="checkbox-hit card-check">
@@ -945,9 +973,11 @@ export class URichTable extends LitElement {
             ${custom !== undefined ? custom : html`
               ${title ? html`<div class="card-title" part="card-title"><bdi>${this._renderCellContent(title, row[title.key], row)}</bdi></div>` : nothing}
               ${rest.length ? html`<dl class="card-fields" part="card-fields">
-                ${rest.map(col => cardFieldShown(col, row[col.key])
-                  ? html`<div class="card-field"><dt>${col.label}</dt><dd><bdi>${this._renderCellContent(col, row[col.key], row)}</bdi></dd></div>`
-                  : nothing)}
+                ${rest.map(col => {
+                  const content = this._cardFieldContent(col, row);
+                  return content === undefined ? nothing
+                    : html`<div class="card-field"><dt>${col.cardLabel ?? col.label}</dt><dd><bdi>${content}</bdi></dd></div>`;
+                })}
               </dl>` : nothing}`}
             ${isExpanded && this.detailRenderer ? html`<div class="card-detail">${this.detailRenderer(row)}</div>` : nothing}
             ${this.rowErrors.has(rowId) ? html`<div class="row-error-cell">${this.rowErrors.get(rowId)}</div>` : nothing}
@@ -1006,7 +1036,8 @@ export class URichTable extends LitElement {
 
       return html`
         <tr class="${isSelected ? 'selected' : ''} ${hasError ? 'error' : ''} ${this.editingCell?.rowIndex === rowIdx ? 'editing' : ''}"
-          data-row-key=${ifDefined(rowKeyOf(row, this.rowKey))}>
+          data-row-key=${ifDefined(rowKeyOf(row, this.rowKey))}
+          ${dataAttributes(this._rowAttributesOf(row))}>
           ${this.selectable ? html`
             <td class="checkbox-cell ${this._isFocusedCell(rowIdx, this._selectCol) ? 'focused-cell' : ''}"
               data-cell data-row=${rowIdx} data-col=${this._selectCol}
@@ -1148,7 +1179,7 @@ export class URichTable extends LitElement {
       if (col.type === 'select' && col.options) {
         const shown = String(value ?? '');
         return html`
-          <td>
+          <td data-col-key=${col.key}>
             <select class="cell-edit-input ${validationError ? 'invalid' : ''}" aria-label=${col.label}
               aria-invalid=${validationError ? 'true' : nothing}
               @change=${this._onSelectEditorChange}
@@ -1167,7 +1198,7 @@ export class URichTable extends LitElement {
         // (`10/02/2026` in an English browser). The picker's text box reads and shows `YYYY-MM-DD`
         // with a calendar beside it; its value is the same ISO day string the native input gave.
         return html`
-          <td>
+          <td data-col-key=${col.key}>
             <u-date-picker class="cell-edit-input ${validationError ? 'invalid' : ''}" size="sm" aria-label=${col.label}
               .value=${/^\d{4}-\d{2}-\d{2}$/.test(this.editValue) ? this.editValue : ''}
               @change=${this._onDateEditorChange}
@@ -1178,7 +1209,7 @@ export class URichTable extends LitElement {
         `;
       }
       return html`
-        <td>
+        <td data-col-key=${col.key}>
           <!-- 편집기의 이름은 그 열의 머리글이다(그리드 셀의 이름이 그것이듯) — 이름이 없으면 «편집 상자» 만 들린다. -->
           <input class="cell-edit-input ${validationError ? 'invalid' : ''}" aria-label=${col.label}
             aria-invalid=${validationError ? 'true' : nothing}
@@ -1194,6 +1225,7 @@ export class URichTable extends LitElement {
 
     return html`
       <td class=${isFocused ? 'focused-cell' : ''}
+        data-col-key=${col.key}
         data-cell
         data-row=${rowIdx}
         data-col=${colIdx}
@@ -1217,6 +1249,7 @@ export class URichTable extends LitElement {
       // 문서에서 떼어지고 브라우저가 그 `click` 을 내지 않는다(React 래퍼의 뿌리 컨테이너도 이 길이다).
       if (result instanceof HTMLElement) return html`${result}`;
       if (isTemplateResult(result)) return result;
+      if (result === nothing || result === null || result === undefined) return '';
       return String(value ?? '');
     }
     if (col.type === 'badge' && col.badgeColors) {
@@ -1252,10 +1285,52 @@ export class URichTable extends LitElement {
     `;
   }
 
+  private _rowAttributesOf(row: Record<string, unknown>): Record<string, string> | undefined {
+    if (!this.rowAttributes) return undefined;
+    let given: Record<string, string>;
+    try {
+      given = this.rowAttributes(row) ?? {};
+    } catch (e) {
+      console.warn('[@iyulab/data-components] u-rich-table: rowAttributes threw:', e);
+      return undefined;
+    }
+    const out: Record<string, string> = {};
+    for (const [name, value] of Object.entries(given)) {
+      if (!/^data-[a-z0-9-]+$/.test(name) || name === 'data-row-key' || RESERVED_CELL_ATTRIBUTES.has(name)) {
+        warnRowAttribute(name);
+        continue;
+      }
+      if (value !== undefined && value !== null) out[name] = String(value);
+    }
+    return out;
+  }
+
+  /**
+   * A card line's content, or `undefined` when the line is left out: `card: 'always'` keeps it; a column with a
+   * `render` is empty when the render returns nothing (`nothing` · `null` · `undefined` · blank text); otherwise the
+   * value is empty when it is `null` · `undefined` · blank text · an empty array.
+   */
+  private _cardFieldContent(col: ColumnDef, row: Record<string, unknown>): TemplateResult | string | HTMLElement | undefined {
+    const value = row[col.key];
+    const always = col.card === 'always';
+    if (col.render) {
+      const result = col.render(value, row);
+      if (!always && isEmptyCardValue(result)) return undefined;
+      if (result instanceof HTMLElement) return result;
+      if (typeof result === 'string' || isTemplateResult(result)) return result;
+      return '';
+    }
+    if (!always && isEmptyCardValue(value)) return undefined;
+    return this._renderCellContent(col, value, row);
+  }
+
   private _renderPagination(): TemplateResult | typeof nothing {
     if (this.hidePagination) return nothing;
     const total = this.dataMode === 'client' ? this._viewTotal : this.totalCount;
     if (total <= 0) return nothing;
+    if (this.unpaged) {
+      return html`<div class="count-summary" part="count-summary">${messages.text('totalCount', { total: total.toLocaleString() })}</div>`;
+    }
     // 이름은 표의 것 — 한 화면의 표 둘이 서로 다른 랜드마크가 되게(«<이름> pagination»).
     const label = this.hostLabel ? messages.text('paginationOf', { name: this.hostLabel }) : messages.text('pagination');
     return html`
@@ -2096,8 +2171,18 @@ declare global {
   }
 }
 
-/** 카드의 라벨:값 줄을 그리는가 — 값이 비면(`null` · `undefined` · 공백뿐인 글자) 빼되, `render` 를 가진 열(빈 값에 무엇을 보일지 스스로 정한다)과 `card: 'always'` 는 남긴다. */
-function cardFieldShown(col: Pick<ColumnDef, 'card' | 'render'>, value: unknown): boolean {
-  if (col.card === 'always' || col.render) return true;
-  return !(value === null || value === undefined || (typeof value === 'string' && value.trim() === ''));
+/** 표가 스스로 다는 칸 · 줄 속성 — `rowAttributes` 가 덮지 못한다. */
+const RESERVED_CELL_ATTRIBUTES = new Set(['data-cell', 'data-row', 'data-col', 'data-col-key']);
+const warnedRowAttributes = new Set<string>();
+function warnRowAttribute(name: string): void {
+  if (warnedRowAttributes.has(name)) return;
+  warnedRowAttributes.add(name);
+  console.warn(`[@iyulab/data-components] u-rich-table: rowAttributes "${name}" is ignored — only data-* names the table does not set itself.`);
+}
+
+/** 카드에서 «빈» 것 — `null` · `undefined` · `nothing` · 공백뿐인 글자 · 빈 배열. */
+function isEmptyCardValue(value: unknown): boolean {
+  return value === null || value === undefined || value === nothing
+    || (typeof value === 'string' && value.trim() === '')
+    || (Array.isArray(value) && value.length === 0);
 }
