@@ -348,6 +348,7 @@ The pager is `u-pagination` (`@iyulab/components`) — the same pager a list use
 | `selection-bar` | The bar below the rows that carries the count and bulk actions when the toolbar has nothing else |
 | `selection-info` | The selection count ("3 selected") |
 | `bulk-actions` | The box around the `bulk-actions` slot |
+| `row-more` | The «⋯» button that opens the menu of row actions |
 | `count-summary` | The count line an `unpaged` table writes in place of the pager |
 | `cards` | The list of cards that replaces the table on narrow screens (`layout`) |
 | `card` | One row's card |
