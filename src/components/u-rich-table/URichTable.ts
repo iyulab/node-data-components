@@ -1938,7 +1938,8 @@ export class URichTable extends LitElement {
 
   private _observeWrap() {
     const wrap = this.renderRoot.querySelector<HTMLElement>('.table-wrap');
-    if (!wrap || this._wrapObserver) return;
+    // 관찰자가 없으면(레이아웃이 없는 시험 환경 — jsdom) 잴 폭도 없다.
+    if (!wrap || this._wrapObserver || typeof ResizeObserver === 'undefined') return;
     this._wrapObserver = new ResizeObserver(() => {
       wrap.style.setProperty('--_visible-inline-size', `${wrap.clientWidth}px`);
       this._syncOverflow();

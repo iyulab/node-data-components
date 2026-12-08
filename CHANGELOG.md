@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **`u-rich-table` no longer fails its first render where `ResizeObserver` is missing** (a test DOM such as jsdom). It was an
+  unhandled rejection, which ends a test run as failed although every assertion passes.
+
 ## [0.62.0] - 2026-12-07
 
 ### Added
