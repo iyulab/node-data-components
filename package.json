@@ -41,7 +41,8 @@
     "./data-view": "./src/components/data-view/UDataView.js",
     "./u-rich-table": "./src/components/u-rich-table/URichTable.js",
     "./u-record-picker": "./src/components/u-record-picker/URecordPicker.js",
-    "./u-source-facts": "./src/components/u-source-facts/USourceFacts.js"
+    "./u-source-facts": "./src/components/u-source-facts/USourceFacts.js",
+    "./u-histogram": "./src/components/u-histogram/UHistogram.js"
   },
   "sideEffects": [
     "./dist/components/data-view/UDataView.js",
@@ -54,6 +55,8 @@
     "./src/components/u-record-picker/URecordPicker.ts",
     "./dist/components/u-source-facts/USourceFacts.js",
     "./src/components/u-source-facts/USourceFacts.ts",
+    "./dist/components/u-histogram/UHistogram.js",
+    "./src/components/u-histogram/UHistogram.ts",
     "./dist/index.js",
     "./src/index.ts",
     "./dist/react.js",

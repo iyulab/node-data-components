@@ -3,6 +3,7 @@ export * from './components/simple-sheet/USimpleSheet';
 export * from './components/u-rich-table/URichTable';
 export * from './components/u-record-picker/URecordPicker';
 export * from './components/u-source-facts/USourceFacts';
+export * from './components/u-histogram/UHistogram';
 
 /** 행을 무엇으로 식별하는가 — `u-rich-table` · `u-data-view` 의 `rowKey` 가 받는 모양(flex-table 의 `rowKey` 와 같다). */
 export type { RowKey } from './utilities/row-key';
@@ -31,3 +32,4 @@ export type {
 export type { ColumnAggregate } from './components/u-rich-table/utils/aggregate';
 export type { PickerItem } from './components/u-record-picker/types';
 export type { SourceFact, SourcePassage } from './components/u-source-facts/types';
+export type { HistogramBin, HistogramRange, HistogramRangeDetail, HistogramSeries, HistogramTone } from './components/u-histogram/types';

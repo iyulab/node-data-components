@@ -4,6 +4,12 @@
 
 ### Added
 
+- **`u-histogram` — a distribution over ordered bins, and a range picked from it.** For the shape of a result beside a
+  list: the app gives bins in order (a label, counts by series, optionally the count before other criteria as a faint bar
+  behind, axis text) and the element draws them stacked. With `selectable`, a mouse, a pen or a finger drags a range or
+  presses one bin, Shift and a click stretch it without dragging, and the keyboard moves a cursor, stretches a range with Shift and picks it with Enter; Escape drops the range and
+  is left alone when there is none. The plot is a list box of named bins to a screen reader, mirrors right to left, and
+  reads role colours from the theme. `range-input` follows a drag, `range-change` says what was picked.
 - **`u-source-facts` — a source text beside the facts read from it.** For checking what was pulled out of a document
   against the document: each passage carries its fact's number, a fact that needs a person is marked in the text and in
   its row (a mark and words, not colour alone) with the reason and a `resolve-<id>` slot for the app's controls, and

@@ -424,6 +424,18 @@ const FIXTURES: Record<string, Fixture | Fixture[]> = {
       settle: 100,
     },
   ],
+  'u-histogram': {
+    state: '고르기',
+    // 타깃은 그림 전체(Tab 한 번 · 끌기)다. 칸은 그 안의 «자리» 라 따로 재지 않는다 — 슬라이더의 눈금과 같다(위치가 곧 값).
+    // 칸이 몇 px 인 폭에서 정확한 끝이 필요하면 같은 기준에 입력란을 함께 두라고 문서가 말한다(요소가 혼자 채우지 못하는 자리).
+    html: '<u-histogram selectable label="Created" style="width:320px"></u-histogram>',
+    prepare: async (host) => {
+      const h = host as HTMLElement & { bins: unknown; updateComplete: Promise<unknown> };
+      h.bins = Array.from({ length: 30 }, (_, i) => ({ id: `b${i}`, label: `Bin ${i}`, counts: i % 7 }));
+      await h.updateComplete;
+    },
+    targets: () => inShadow(document.querySelector('u-histogram')!, '.plot'),
+  },
 };
 
 async function mount(html: string, settle = 0): Promise<void> {
@@ -627,7 +639,7 @@ describe('WCAG 2.2 SC 2.5.8 — 타깃 크기(최소) 게이트', () => {
       expect(
         `판정 ${Object.keys(FIXTURES).length}(${states}상태) · 미판정 ${unjudged.length}(${unjudged.join(' ')})` +
         ` · 대상아님 ${NOT_A_TARGET.size} · 인라인예외 ${INLINE_PROSE.size}`,
-      ).toBe('판정 3(5상태) · 미판정 0() · 대상아님 2 · 인라인예외 0');
+      ).toBe('판정 4(6상태) · 미판정 0() · 대상아님 2 · 인라인예외 0');
     });
 
     it('규칙 표에 «등록되지 않은» 이름이 남아 있지 않다 (표가 낡지 않게)', () => {
