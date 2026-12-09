@@ -93,7 +93,7 @@ export class USourceFacts extends UElement {
     const at = p.fact === undefined ? -1 : this.facts.findIndex((f) => f.id === p.fact);
     if (at < 0) return p.text;
     const review = this.facts[at].state === 'review';
-    return html`<mark part="passage${review ? ' passage-review' : ''}" ?data-review=${review} ?data-on=${this.pointed === p.fact}>${p.text}<sup>${at + 1}</sup></mark>`;
+    return html`<mark part="passage ${review ? 'passage-review' : ''}" ?data-review=${review} ?data-on=${this.pointed === p.fact}>${p.text}<sup>${at + 1}</sup></mark>`;
   }
 
   private renderFact(f: SourceFact, i: number) {
