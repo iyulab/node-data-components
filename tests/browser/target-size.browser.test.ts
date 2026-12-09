@@ -253,6 +253,8 @@ const NOT_A_TARGET = new Set<string>([
   //   🔴(정정) `u-record-picker` 는 여기 있었으나 **틀렸다** — 입력칸·지우기(역할·
   //   핸들러를 준 우리 타깃)·대화상자 검색칸을 스스로 가진다. `FIXTURES` 로 옮겼다.
   'u-data-view',
+  // `u-source-facts` 는 누를 것을 스스로 그리지 않는다 — 고칠 자리의 컨트롤은 앱이 슬롯에 놓고, 줄은 초점을 «받아 둘» 뿐이다.
+  'u-source-facts',
 ]);
 
 /**
@@ -625,7 +627,7 @@ describe('WCAG 2.2 SC 2.5.8 — 타깃 크기(최소) 게이트', () => {
       expect(
         `판정 ${Object.keys(FIXTURES).length}(${states}상태) · 미판정 ${unjudged.length}(${unjudged.join(' ')})` +
         ` · 대상아님 ${NOT_A_TARGET.size} · 인라인예외 ${INLINE_PROSE.size}`,
-      ).toBe('판정 3(5상태) · 미판정 0() · 대상아님 1 · 인라인예외 0');
+      ).toBe('판정 3(5상태) · 미판정 0() · 대상아님 2 · 인라인예외 0');
     });
 
     it('규칙 표에 «등록되지 않은» 이름이 남아 있지 않다 (표가 낡지 않게)', () => {

@@ -25,6 +25,7 @@ npm install @iyulab/data-components
 | `u-simple-sheet` | The data is a **free-form grid** of cells the user types into, spreadsheet-style (fill handle, ranges, clipboard) | [simple-sheet.md](references/components/simple-sheet.md) |
 | `u-data-view` | You are **displaying** records and want to switch between grid / list / table layouts without rebuilding markup | [data-view.md](references/components/data-view.md) |
 | `u-record-picker` | The user needs to **pick one record** from a remote-searched list — an inline typeahead dropdown or a modal lookup dialog, sharing one `search` callback | [record-picker.md](references/components/record-picker.md) |
+| `u-source-facts` | Someone has to **check values read from a document against the document** — the source text beside the facts, the ones that need a person marked on both sides | [source-facts.md](references/components/source-facts.md) |
 
 `u-rich-table` and `u-simple-sheet` overlap only superficially. The table is
 **record-oriented** (a row is an object with named columns, and the app owns the

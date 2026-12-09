@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **`u-source-facts` — a source text beside the facts read from it.** For checking what was pulled out of a document
+  against the document: each passage carries its fact's number, a fact that needs a person is marked in the text and in
+  its row (a mark and words, not colour alone) with the reason and a `resolve-<id>` slot for the app's controls, and
+  pointing at or focusing a row outlines its passage. When the fact whose controls held focus is settled, focus moves to
+  the next fact under review. In a narrow place the text goes above the facts.
+
 ## [0.62.1] - 2026-12-09
 
 ### Fixed

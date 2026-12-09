@@ -31,7 +31,7 @@ export type DataMessageKey =
   | 'deleteRow' | 'moreActions' | 'expandRow' | 'collapseRow' | 'selectAllOnPage' | 'selectRow'
   | 'columnMenu' | 'autoFitWidth' | 'wider' | 'narrower'
   | 'pagination' | 'paginationOf' | 'actions' | 'totalCount'
-  | 'filterColumn' | 'newRowColumn' | 'sheet';
+  | 'filterColumn' | 'newRowColumn' | 'sheet' | 'needsReview';
 
 export const messages = Locale.namespace<DataMessageKey>('@iyulab/data-components');
 
@@ -64,6 +64,7 @@ messages.register('en', {
   selectRow: 'Select row',
   columnMenu: 'Column {col}',
   sheet: 'Spreadsheet',
+  needsReview: 'Needs review',
   autoFitWidth: 'Auto-fit width',
   wider: 'Wider',
   narrower: 'Narrower',
@@ -104,6 +105,7 @@ messages.register('ko', {
   selectRow: '행 선택',
   columnMenu: '{col} 열',
   sheet: '스프레드시트',
+  needsReview: '확인 필요',
   autoFitWidth: '너비 자동 맞춤',
   wider: '넓게',
   narrower: '좁게',
