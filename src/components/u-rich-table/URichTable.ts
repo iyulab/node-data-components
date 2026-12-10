@@ -7,13 +7,13 @@ import { property, state, customElement } from 'lit/decorators.js';
 import { isTemplateResult } from 'lit/directive-helpers.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { richTableStyles } from './styles.js';
-import type { ColumnDef, CellPosition, SortCriteria, RichTableFilters, RichTableFilterModel, RowAction, RichTableEventMap, RowActionEventDetail } from './types.js';
+import type { ColumnDef, CellPosition, SortCriteria, RichTableFilters, RichTableFilterModel, RichTableGroup, RowAction, RichTableEventMap, RowActionEventDetail } from './types.js';
 import { effectiveAlign } from './types.js';
 
 import { columnLayout, headerWidth, type ColumnLayout } from './utils/column-layout.js';
 import { computeAggregate } from './utils/aggregate.js';
 import { parseTSV, toTSV } from './utils/clipboard.js';
-import { applyFilters, isEmptyFilter, isRichTableFilterModel, sortRows } from './utils/client-data.js';
+import { applyFilters, groupKeyOf, groupRows, isEmptyFilter, isRichTableFilterModel, sortRows } from './utils/client-data.js';
 import { isImeComposing } from '@iyulab/components/dist/utilities/keyboard.js';
 import { CompositionTracker, replayInput } from '@iyulab/components/dist/utilities/composition.js';
 import { copyFromKey, isTextEntry, pasteFromKey } from '@iyulab/components/dist/utilities/clipboard.js';
@@ -239,6 +239,28 @@ export class URichTable extends LitElement {
    */
   @property({ attribute: false }) renderCard?: (row: Record<string, unknown>, index: number) => TemplateResult | HTMLElement | string;
 
+  /**
+   * Groups the rows by this column's value: a heading row before each group names the value and counts its rows (a
+   * heading item in cards). In `data-mode="client"` the table brings each group's rows together — in the order they
+   * stand after the sort, groups ordered by `groupOrder` — before it pages, and a heading counts the whole group across
+   * pages. In the default server mode the rows stay in the order the host gave: a group starts wherever the value
+   * changes, and a heading counts the rows of this page in its run — order the query by the column to keep a group
+   * together. Values are compared as text; empty values make one group.
+   */
+  @property({ attribute: 'group-by' }) groupBy?: string;
+  /**
+   * Order of the groups in `data-mode="client"`: `first` (default) — where each value first appears, so a table sorted
+   * by the grouping column keeps that order; `value` — by the value, ascending, compared as the column sorts.
+   */
+  @property({ attribute: 'group-order' }) groupOrder: 'first' | 'value' = 'first';
+  /**
+   * Draws a group heading's content in place of the default (the value and the row count) — for a subtotal, use
+   * `group.rows`. The heading spans the row and is not a cell the keyboard stops on.
+   */
+  @property({ attribute: false }) groupRenderer?: (group: RichTableGroup) => TemplateResult | HTMLElement | string;
+  /** 묶음이 시작하는 줄(`_view` 의 번호) → 그 묶음. 묶지 않으면 비어 있다. */
+  private _groupStarts = new Map<number, RichTableGroup>();
+
   // --- Internal State ---
   @state() private selectedIds = new Set<string>();
   /** 표 자신의 폭(px) — 호스트 크기 관찰. 재기 전에는 `undefined`(표로 그린다). */
@@ -358,13 +380,17 @@ export class URichTable extends LitElement {
       this._view = this.data;
       this._dataIndex.clear();
       this._computeAggregates([]);
+      this._computeGroupStarts();
       this._followEditingRow();
       return;
     }
     this._dataIndex = new Map(this.data.map((row, i) => [row, i]));
     const filtered = applyFilters(this.data, this._filters);
     const sort = this.sortCriteria[0];
-    const ordered = sort ? sortRows(filtered, sort, this.columns) : filtered;
+    const sorted = sort ? sortRows(filtered, sort, this.columns) : filtered;
+    // 묶음은 쪽을 나누기 전에 붙인다 — 한 묶음이 쪽 사이에 흩어지지 않고, 머리줄은 묶음 전체를 센다.
+    const groups = this.groupBy ? groupRows(sorted, this.groupBy, this.groupOrder, this.columns) : undefined;
+    const ordered = groups ? groups.flat() : sorted;
     this._viewTotal = ordered.length;
     this._computeAggregates(ordered);
     if (this.unpaged) {
@@ -375,7 +401,54 @@ export class URichTable extends LitElement {
       const start = this.page * this.pageSize;
       this._view = ordered.slice(start, start + this.pageSize);
     }
+    this._computeGroupStarts(groups);
     this._followEditingRow();
+  }
+
+  /**
+   * 보이는 줄에서 묶음이 시작하는 자리를 찾는다 — 앞 줄과 값이 다른 곳. client 모드는 묶음 전체(`groups`)를 싣고, server
+   * 모드는 이 쪽에서 이어지는 줄만 싣는다.
+   */
+  private _computeGroupStarts(groups?: Record<string, unknown>[][]): void {
+    this._groupStarts.clear();
+    const key = this.groupBy;
+    if (!key) return;
+    const whole = new Map(groups?.map(g => [groupKeyOf(g[0][key]), g]));
+    let start = -1;
+    this._view.forEach((row, i) => {
+      const k = groupKeyOf(row[key]);
+      if (start >= 0 && k === groupKeyOf(this._view[start][key])) return;
+      start = i;
+      const rows = whole.get(k) ?? this._runFrom(i, key);
+      this._groupStarts.set(i, { key, value: row[key], rows, count: rows.length });
+    });
+  }
+
+  /** `i` 줄부터 같은 값이 이어지는 줄. */
+  private _runFrom(i: number, key: string): Record<string, unknown>[] {
+    const k = groupKeyOf(this._view[i][key]);
+    let end = i + 1;
+    while (end < this._view.length && groupKeyOf(this._view[end][key]) === k) end++;
+    return this._view.slice(i, end);
+  }
+
+  /** 묶음 머리의 내용 — `groupRenderer`, 없으면 값과 건수. 값은 열의 보기(선택지 라벨 · 수의 자릿점)로, `render` 는 줄의 칸을 그리므로 묻지 않는다. */
+  private _groupContent(group: RichTableGroup): TemplateResult | HTMLElement | string {
+    if (this.groupRenderer) return this.groupRenderer(group);
+    const col = this.columns.find(c => c.key === group.key);
+    const value = group.value;
+    const text = value === undefined || value === null || value === '' ? '—'
+      : col && (col.type === 'select' || col.type === 'badge') && col.options ? this._getOptionLabel(col, value)
+      : col?.type === 'number' ? Number(value).toLocaleString()
+      : String(value);
+    return html`<span class="group-value"><bdi>${text}</bdi></span> <span class="group-count">${messages.text('groupCount', { count: group.count.toLocaleString() })}</span>`;
+  }
+
+  /** 표의 묶음 머리줄 — 행 전체를 덮는 머리 칸 하나. 키보드 그리드의 칸이 아니다(`data-cell` 없음). */
+  private _renderGroupRow(rowIdx: number): TemplateResult | typeof nothing {
+    const group = this._groupStarts.get(rowIdx);
+    if (!group) return nothing;
+    return html`<tr class="group-row" part="group-row"><th class="group-cell" scope="rowgroup" colspan=${this._colSpan()}>${this._groupContent(group)}</th></tr>`;
   }
 
   /**
@@ -959,7 +1032,8 @@ export class URichTable extends LitElement {
         const isSelected = this.selectedIds.has(rowId);
         const isExpanded = this.expandedIds.has(rowId);
         const custom = this.renderCard?.(row, rowIdx);
-        return html`<li class="card ${isSelected ? 'selected' : ''}" part="card" tabindex="0"
+        const group = this._groupStarts.get(rowIdx);
+        return html`${group ? html`<li class="group-heading" part="group-heading">${this._groupContent(group)}</li>` : nothing}<li class="card ${isSelected ? 'selected' : ''}" part="card" tabindex="0"
             data-row-key=${ifDefined(rowKeyOf(row, this.rowKey))}
             ${dataAttributes(this._rowAttributesOf(row))}
             ${delegate<MouseEvent>('click', (e, card) => this._onCardClick(e, rowIdx, card))}
@@ -1035,6 +1109,7 @@ export class URichTable extends LitElement {
       const hasError = this.rowErrors.has(rowId);
 
       return html`
+        ${this._renderGroupRow(rowIdx)}
         <tr class="${isSelected ? 'selected' : ''} ${hasError ? 'error' : ''} ${this.editingCell?.rowIndex === rowIdx ? 'editing' : ''}"
           data-row-key=${ifDefined(rowKeyOf(row, this.rowKey))}
           ${dataAttributes(this._rowAttributesOf(row))}>

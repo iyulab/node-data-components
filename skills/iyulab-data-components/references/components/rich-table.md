@@ -247,6 +247,31 @@ error or with no rows; under cards it is one line. The names are `flex-table`'s.
 
 ---
 
+## Grouping rows: `groupBy`
+
+```ts
+table.dataMode = 'client';
+table.groupBy = 'kind';            // attribute group-by — a column key
+table.groupOrder = 'first';        // or 'value'
+// optional — a heading of your own, e.g. a subtotal
+table.groupRenderer = (g) => `${g.value} · ${g.count} · ${g.rows.reduce((n, r) => n + Number(r.qty), 0)}`;
+```
+
+A heading row stands before each group: by default the value (a `select`/`badge` column's option label, a number with digit
+grouping) and the row count. In `data-mode="client"` the table brings each group's rows together after sorting and before
+paging — rows inside a group keep the sort, and a heading counts the whole group across pages; when `data` changes (a row
+added), the groups are computed again. `groupOrder`: `first` (default) puts the groups where each value first appears, so a
+table sorted by the grouping column keeps that order; `value` orders them by the value. In the default server mode the
+table keeps the host's order: a group starts wherever the value changes and its heading counts the rows of that run on this
+page — order the query by the grouping column. Values compare as text; empty values make one group (`—`).
+
+The heading spans the row as a row header (`th scope="rowgroup"`, part `group-row`) and is not a grid cell: the arrow keys go
+from the last row of a group to the first of the next. Cards draw it as an item before the group's cards (part
+`group-heading`). `groupRenderer` gets `{ key, value, rows, count }` (`RichTableGroup`) — `rows` is the whole group in client
+mode, this page's run in server mode; a column's `render` is not asked for the heading. Groups do not fold.
+
+---
+
 ## Middle widths: folding columns (`hideBelow`)
 
 `hideBelow: 1100` folds a column away while the **table itself** is narrower than 1100px, so opening a sidebar counts. The value
@@ -336,6 +361,9 @@ The pager is `u-pagination` (`@iyulab/components`) — the same pager a list use
 | `layout` | `'auto'\|'table'\|'cards'` | `'auto'` | | How rows are drawn — `auto` draws cards where a table does not suit (see *Narrow screens*); `table` · `cards` say the app has decided |
 | `cardBreakpoint` | `number` | `600` | | Under `auto`, the screen width — and the width of a table whose columns do not fit — below which rows become cards (attribute `card-breakpoint`) |
 | `renderCard` | `(row, index) => TemplateResult \| HTMLElement \| string` | — | | Draws one row's card in place of the default (the shape `u-data-view` takes). In `URichTableReact` it may also return a `ReactNode`, mounted per row while the row is drawn as a card |
+| `groupBy` | `string` | — | | Groups the rows by this column's value, a heading row before each group (attribute `group-by`) — see *Grouping rows* |
+| `groupOrder` | `'first'\|'value'` | `'first'` | | Order of the groups in client mode: where each value first appears, or by value (attribute `group-order`) |
+| `groupRenderer` | `(group: RichTableGroup) => TemplateResult \| HTMLElement \| string` | — | | Draws a group heading in place of the value and count. In `URichTableReact` it may also return a `ReactNode` |
 
 ## CSS Parts
 
@@ -356,6 +384,8 @@ The pager is `u-pagination` (`@iyulab/components`) — the same pager a list use
 | `card-fields` | The label/value list under the title |
 | `footer` | The totals row (the `tfoot`, or the line under the cards) |
 | `folded-fields` | The label/value list of folded columns in an expanded row |
+| `group-row` | A group heading row (`groupBy`) |
+| `group-heading` | A group heading item between cards (`groupBy`) |
 
 ### Custom state
 

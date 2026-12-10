@@ -25,6 +25,7 @@ export type {
   SortCriteria,
   RichTableFilterModel,
   RichTableFilters,
+  RichTableGroup,
   RichTableEventMap,
   RowAction,
   RowActionEventDetail,

@@ -35,6 +35,31 @@ export function applyFilters(rows: Row[], filters: RichTableFilters): Row[] {
   }));
 }
 
+/** 묶음을 가르는 값 — 글자로 맞춘다(날짜는 시각). 빈 값(`null` · `undefined` · `''`)은 한 묶음이다. */
+export function groupKeyOf(value: unknown): string {
+  if (value === undefined || value === null) return '';
+  return value instanceof Date ? String(value.getTime()) : String(value);
+}
+
+/**
+ * `dataMode="client"` 의 행 묶기 — 같은 값의 행을 붙여 묶음 목록으로. 묶음 안의 순서는 들어온 순서(정렬 · 필터 뒤)다.
+ * 묶음의 순서: `first` = 그 값이 처음 나온 자리(표가 묶음 열로 정렬돼 있으면 곧 그 정렬), `value` = 값의 오름차순(열의 `type`
+ * 대로 — `sortRows` 와 같은 비교 · 빈 값은 끝).
+ */
+export function groupRows(rows: Row[], key: string, order: 'first' | 'value', columns: ColumnDef[]): Row[][] {
+  const groups = new Map<string, Row[]>();
+  for (const row of rows) {
+    const k = groupKeyOf(row[key]);
+    const group = groups.get(k);
+    if (group) group.push(row);
+    else groups.set(k, [row]);
+  }
+  const lists = [...groups.values()];
+  if (order !== 'value') return lists;
+  const byLead = new Map(lists.map(g => [g[0], g]));
+  return sortRows(lists.map(g => g[0]), { key, direction: 'asc' }, columns).map(lead => byLead.get(lead)!);
+}
+
 /**
  * `dataMode="client"` 의 정렬 — 안정 정렬, 빈 값은 방향과 무관하게 뒤로.
  * `type: 'number'` 는 수로, `type: 'date'` 는 시각으로, 그 밖은 앱 로캘(`Locale.get()`)의 글자 비교(숫자 구간은 수로 — components 의 `compareText`).

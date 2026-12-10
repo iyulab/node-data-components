@@ -116,6 +116,21 @@ export interface RowAction {
   disabledReason?: (row: Record<string, unknown>) => string | undefined;
 }
 
+/** One group of rows, when the table groups them by a column (`groupBy`). */
+export interface RichTableGroup {
+  /** The grouping column's key. */
+  key: string;
+  /** The value the group's rows share. */
+  value: unknown;
+  /**
+   * The group's rows. In `data-mode="client"`, the whole group — every row that passes the filter row, across pages — so
+   * a heading can sum them. In the default server mode, the rows of this page in this run.
+   */
+  rows: Record<string, unknown>[];
+  /** `rows.length`. */
+  count: number;
+}
+
 export interface CellPosition {
   rowIndex: number;
   colIndex: number;

@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **`u-rich-table` — rows grouped by a column (`groupBy`).** A heading row before each group names the value (an option's
+  label, a number with digit grouping) and counts its rows; cards get a heading item. In `data-mode="client"` the table
+  brings each group's rows together after sorting and before paging, so a heading counts the whole group, and a row added
+  later joins its group. `groupOrder` puts the groups where each value first appears (default) or by value. In server
+  mode the host's order stands and a group starts where the value changes. `groupRenderer` draws a heading of your own —
+  it gets the group's rows, for a subtotal — and `URichTableReact` takes a React node there. The heading is a row header
+  the arrow keys pass over. Nothing changes without `groupBy`.
+
 ## [0.63.0] - 2026-12-10
 
 ### Added

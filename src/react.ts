@@ -16,7 +16,7 @@ import { USimpleSheet } from './components/simple-sheet/USimpleSheet';
 import type { SimpleSheetEventMap } from './components/simple-sheet/USimpleSheet';
 import { UDataView, type DataViewEventMap } from './components/data-view/UDataView';
 import { URichTable } from './components/u-rich-table/URichTable';
-import type { ColumnDef, RichTableEventMap } from './components/u-rich-table/types';
+import type { ColumnDef, RichTableEventMap, RichTableGroup } from './components/u-rich-table/types';
 import { rowKeyOf, type RowKey } from './utilities/row-key';
 
 /** USimpleSheet React 래퍼 — `SimpleSheetEventMap` 의 이벤트를 전부 `onXxx` 로 노출 */
@@ -252,16 +252,31 @@ function wrapCardForReact(render: RichTableCardRendererReact | undefined, pool: 
   };
 }
 
-export type URichTableReactProps = Omit<React.ComponentProps<typeof BaseURichTableReact>, 'columns' | 'detailRenderer' | 'renderCard'> & {
+/** A group heading renderer for React (`groupBy`) — a React node, or what the element takes. */
+export type RichTableGroupRendererReact = (group: RichTableGroup) => React.ReactNode | TemplateResult | HTMLElement;
+
+/** The heading's React node is mounted in a root named by the group's first row — one heading per run of rows. */
+function wrapGroupForReact(render: RichTableGroupRendererReact | undefined, pool: ReactRootPool, rowKey: () => RowKey | undefined): URichTable['groupRenderer'] {
+  if (!render) return undefined;
+  return (group) => {
+    const result = render(group);
+    if (typeof result === 'string' || result instanceof HTMLElement || isTemplateResult(result)) return result;
+    if (result == null || typeof result === 'boolean') return '';
+    return pool.mount(`group::${poolRowId(group.rows[0] ?? {}, rowKey())}`, result as React.ReactNode);
+  };
+}
+
+export type URichTableReactProps = Omit<React.ComponentProps<typeof BaseURichTableReact>, 'columns' | 'detailRenderer' | 'renderCard' | 'groupRenderer'> & {
   columns?: ColumnDefReact[];
   detailRenderer?: DetailRendererReact;
   renderCard?: RichTableCardRendererReact;
+  groupRenderer?: RichTableGroupRendererReact;
 };
 
 /**
  * `URichTable`(`data-view`가 아니라 `u-rich-table`) React 래퍼. 이벤트는
  * `BaseURichTableReact`(RichTableEventMap 전체를 onXxx로 노출)를 그대로 물려받고,
- * `columns[].render`·`detailRenderer`·`renderCard` 에만 `ReactNode` 반환 경로를 추가한다.
+ * `columns[].render`·`detailRenderer`·`renderCard`·`groupRenderer` 에만 `ReactNode` 반환 경로를 추가한다.
  *
  * ⚠Props the caller did not give are not passed on — `@lit/react` assigns every prop it receives on every render, so
  * an always-passed `data` set the rows of a table bound to a data source (`u-list-page`, `bindSource`) to `undefined`
@@ -271,10 +286,12 @@ export const URichTableReact = forwardRef<URichTable, URichTableReactProps>((pro
   const poolRef = useRef<ReactRootPool>(null);
   const detailPoolRef = useRef<ReactRootPool>(null);
   const cardPoolRef = useRef<ReactRootPool>(null);
+  const groupPoolRef = useRef<ReactRootPool>(null);
   poolRef.current ??= new ReactRootPool('span');
   detailPoolRef.current ??= new ReactRootPool('div');
   cardPoolRef.current ??= new ReactRootPool('div');
-  const { columns, detailRenderer, renderCard, ...rest } = props;
+  groupPoolRef.current ??= new ReactRootPool('span');
+  const { columns, detailRenderer, renderCard, groupRenderer, ...rest } = props;
 
   // The element, for the pools to follow its updates — and the caller's ref, forwarded.
   const elementRef = useRef<URichTable | null>(null);
@@ -283,6 +300,7 @@ export const URichTableReact = forwardRef<URichTable, URichTableReactProps>((pro
   const wrappedColumns = useMemo(() => wrapColumnsForReact(columns, poolRef.current!, rowKey), [columns]);
   const wrappedDetail = useMemo(() => wrapDetailForReact(detailRenderer, detailPoolRef.current!, rowKey), [detailRenderer]);
   const wrappedCard = useMemo(() => wrapCardForReact(renderCard, cardPoolRef.current!, rowKey), [renderCard]);
+  const wrappedGroup = useMemo(() => wrapGroupForReact(groupRenderer, groupPoolRef.current!, rowKey), [groupRenderer]);
 
   const setRef = useCallback((el: URichTable | null) => {
     elementRef.current = el;
@@ -291,7 +309,7 @@ export const URichTableReact = forwardRef<URichTable, URichTableReactProps>((pro
   }, [ref]);
 
   useEffect(() => {
-    const pools = [poolRef.current!, detailPoolRef.current!, cardPoolRef.current!];
+    const pools = [poolRef.current!, detailPoolRef.current!, cardPoolRef.current!, groupPoolRef.current!];
     for (const pool of pools) pool.attach(elementRef.current);
     // 이 cleanup 은 바깥 root 자신의 unmount 커밋 도중에 실행된다 — 풀은 언마운트를 마이크로태스크로 미룬다.
     return () => { for (const pool of pools) pool.dispose(); };
@@ -302,6 +320,7 @@ export const URichTableReact = forwardRef<URichTable, URichTableReactProps>((pro
     ...('columns' in props ? { columns: wrappedColumns } : {}),
     ...('detailRenderer' in props ? { detailRenderer: wrappedDetail } : {}),
     ...('renderCard' in props ? { renderCard: wrappedCard } : {}),
+    ...('groupRenderer' in props ? { groupRenderer: wrappedGroup } : {}),
     ref: setRef,
   } as React.ComponentProps<typeof BaseURichTableReact>);
 });
@@ -365,6 +384,7 @@ export type {
   SortCriteria,
   RichTableFilterModel,
   RichTableFilters,
+  RichTableGroup,
   RichTableEventMap,
   RowAction,
   RowActionEventDetail,

@@ -520,6 +520,24 @@ export const richTableStyles = css`
     margin: 0;
   }
 
+  /* 묶음 머리줄 — 행 전체를 덮는 머리 칸. 값은 굵게, 건수는 약하게. */
+  tbody th.group-cell {
+    padding: 6px 8px;
+    background: var(--u-bg-color-raised, #FAFAFA);
+    border-top: 1px solid var(--u-border-color, #E0E0E0);
+    font-weight: 600;
+    text-align: start;
+  }
+  .group-count {
+    font-weight: 400;
+    color: var(--dc-muted-color);
+  }
+  .group-heading {
+    list-style: none;
+    padding: 8px 4px 4px;
+    font-weight: 600;
+  }
+
   .detail-row td {
     padding-block: 8px;
     padding-inline: 70px 8px;
