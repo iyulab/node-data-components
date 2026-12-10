@@ -4,10 +4,10 @@ import { property, state, customElement } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { ref } from 'lit/directives/ref.js';
 
-import { Locale } from '@iyulab/components/dist/utilities/Locale.js';
-import { parseNumber } from '@iyulab/components/dist/utilities/format.js';
-import { applyNumberFormat, type FormattedNumber, type NumberFormat } from '@iyulab/components/dist/utilities/numberFormat.js';
-import { UElement } from '@iyulab/components/dist/components/UElement.js';
+import { Locale } from '@iyulab/components/utilities/locale';
+import { parseNumber } from '@iyulab/components/utilities/format';
+import { applyNumberFormat, type FormattedNumber, type NumberFormat } from '@iyulab/components/utilities/number-format';
+import { UElement } from '@iyulab/components/base';
 import { styles } from './USimpleSheet.styles.js';
 
 const warnedFormats = new Set<string>();
@@ -17,11 +17,11 @@ function warnUnsupported(code: string): void {
   warnedFormats.add(code);
   console.warn(`[@iyulab/data-components] number format "${code}" uses syntax the sheet does not support (conditions, [Color N], scientific, fractions, or more than 21 integer / 100 fraction digits) — showing values unformatted.`);
 }
-import { isImeComposing } from '@iyulab/components/dist/utilities/keyboard.js';
-import { encodeTsv, decodeTsv } from '@iyulab/components/dist/utilities/tsv.js';
-import { copyFromKey, pasteFromKey } from '@iyulab/components/dist/utilities/clipboard.js';
-import { delegate } from '@iyulab/components/dist/utilities/listenInShadow.js';
-import { enumeratedValues } from "@iyulab/components/dist/utilities/enumerated.js";
+import { isImeComposing } from '@iyulab/components/utilities/keyboard';
+import { encodeTsv, decodeTsv } from '@iyulab/components/utilities/tsv';
+import { copyFromKey, pasteFromKey } from '@iyulab/components/utilities/clipboard';
+import { delegate } from '@iyulab/components/utilities/listen-in-shadow';
+import { enumeratedValues } from "@iyulab/components/utilities/enumerated";
 
 export interface SheetColumn {
   /** 데이터 키 (getDataAsObjects() 반환시 객체 키로 사용) */

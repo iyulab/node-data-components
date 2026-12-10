@@ -3,27 +3,27 @@ import { customElement, property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 
-import '@iyulab/components/dist/components/field/UField.js';
-import '@iyulab/components/dist/components/icon/UIcon.js';
-import '@iyulab/components/dist/components/button/UButton.js';
-import '@iyulab/components/dist/components/spinner/USpinner.js';
-import '@iyulab/components/dist/components/popover/UPopover.js';
-import '@iyulab/components/dist/components/option/UOption.js';
-import '@iyulab/components/dist/components/dialog/UDialog.js';
+import '@iyulab/components/field';
+import '@iyulab/components/icon';
+import '@iyulab/components/button';
+import '@iyulab/components/spinner';
+import '@iyulab/components/popover';
+import '@iyulab/components/option';
+import '@iyulab/components/dialog';
 import '../u-rich-table/URichTable.js';
 
-import { UFormControlElement } from '@iyulab/components/dist/components/UFormControlElement.js';
-import { Locale } from '@iyulab/components/dist/utilities/Locale.js';
-import type { UPopover } from '@iyulab/components/dist/components/popover/UPopover.js';
-import type { UDialog } from '@iyulab/components/dist/components/dialog/UDialog.js';
+import { UFormControlElement } from '@iyulab/components/base';
+import { Locale } from '@iyulab/components/utilities/locale';
+import type { UPopover } from '@iyulab/components/popover';
+import type { UDialog } from '@iyulab/components/dialog';
 import type { URichTable } from '../u-rich-table/URichTable.js';
 import type { ColumnDef } from '../u-rich-table/types.js';
 import { messages } from '../../utilities/messages.js';
 import type { PickerItem } from './types.js';
 import { styles } from './styles.js';
-import { isImeComposing } from '@iyulab/components/dist/utilities/keyboard.js';
-import { CompositionTracker, replayInput } from '@iyulab/components/dist/utilities/composition.js';
-import { delegate } from '@iyulab/components/dist/utilities/listenInShadow.js';
+import { isImeComposing } from '@iyulab/components/utilities/keyboard';
+import { CompositionTracker, replayInput } from '@iyulab/components/utilities/composition';
+import { delegate } from '@iyulab/components/utilities/listen-in-shadow';
 
 let pickerId = 0;
 

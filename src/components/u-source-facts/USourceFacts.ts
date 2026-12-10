@@ -2,7 +2,7 @@ import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 
-import { UElement } from '@iyulab/components/dist/components/UElement.js';
+import { UElement } from '@iyulab/components/base';
 import { messages } from '../../utilities/messages.js';
 import type { SourceFact, SourcePassage } from './types.js';
 import { styles } from './styles.js';

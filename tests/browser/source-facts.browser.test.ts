@@ -4,7 +4,7 @@ import { userEvent } from 'vitest/browser';
 import '../../src/components/u-source-facts/USourceFacts';
 import type { USourceFacts } from '../../src/components/u-source-facts/USourceFacts';
 import type { SourceFact } from '../../src/components/u-source-facts/types';
-import { Locale } from '@iyulab/components/dist/utilities/Locale.js';
+import { Locale } from '@iyulab/components/utilities/locale';
 import { axTree } from './ax';
 
 /**

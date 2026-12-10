@@ -1,5 +1,5 @@
-import { Locale } from '@iyulab/components/dist/utilities/Locale.js';
-import { compareText } from '@iyulab/components/dist/utilities/collation.js';
+import { Locale } from '@iyulab/components/utilities/locale';
+import { compareText } from '@iyulab/components/utilities/collation';
 import type { ColumnDef, RichTableFilterModel, RichTableFilters, SortCriteria } from '../types.js';
 
 type Row = Record<string, unknown>;

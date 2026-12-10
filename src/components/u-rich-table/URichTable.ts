@@ -1,4 +1,4 @@
-import { Locale } from '@iyulab/components/dist/utilities/Locale.js';
+import { Locale } from '@iyulab/components/utilities/locale';
 import { messages } from '../../utilities/messages.js';
 import { rowKeyOf, type RowKey } from '../../utilities/row-key.js';
 // src/components/u-rich-table/URichTable.component.ts
@@ -14,22 +14,22 @@ import { columnLayout, headerWidth, type ColumnLayout } from './utils/column-lay
 import { computeAggregate } from './utils/aggregate.js';
 import { parseTSV, toTSV } from './utils/clipboard.js';
 import { applyFilters, groupKeyOf, groupRows, isEmptyFilter, isRichTableFilterModel, sortRows } from './utils/client-data.js';
-import { isImeComposing } from '@iyulab/components/dist/utilities/keyboard.js';
-import { CompositionTracker, replayInput } from '@iyulab/components/dist/utilities/composition.js';
-import { copyFromKey, isTextEntry, pasteFromKey } from '@iyulab/components/dist/utilities/clipboard.js';
-import { isFromControl } from '@iyulab/components/dist/utilities/elements.js';
-import { hasCustomState, setCustomState } from '@iyulab/components/dist/utilities/customState.js';
+import { isImeComposing } from '@iyulab/components/utilities/keyboard';
+import { CompositionTracker, replayInput } from '@iyulab/components/utilities/composition';
+import { copyFromKey, isTextEntry, pasteFromKey } from '@iyulab/components/utilities/clipboard';
+import { isFromControl } from '@iyulab/components/utilities/elements';
+import { hasCustomState, setCustomState } from '@iyulab/components/utilities/custom-state';
 // The date cell editor (registers `u-date-picker`).
-import '@iyulab/components/dist/components/date-picker/UDatePicker.js';
+import '@iyulab/components/date-picker';
 // The pager — the same `u-pagination` a list uses on its own, so a table's pager and a page's pager are one component.
-import '@iyulab/components/dist/components/pagination/UPagination.js';
-import '@iyulab/components/dist/components/tooltip/UTooltip.js';
+import '@iyulab/components/pagination';
+import '@iyulab/components/tooltip';
 // The «⋯» menu of folded row actions.
-import '@iyulab/components/dist/components/menu-button/UMenuButton.js';
-import '@iyulab/components/dist/components/menu-item/UMenuItem.js';
-import '@iyulab/components/dist/components/divider/UDivider.js';
-import type { PageChangeDetail } from '@iyulab/components/dist/components/pagination/UPagination.js';
-import { delegate } from '@iyulab/components/dist/utilities/listenInShadow.js';
+import '@iyulab/components/menu-button';
+import '@iyulab/components/menu-item';
+import '@iyulab/components/divider';
+import type { PageChangeDetail } from '@iyulab/components/pagination';
+import { delegate } from '@iyulab/components/utilities/listen-in-shadow';
 import { dataAttributes } from './utils/data-attributes.js';
 
 /** 펼침 열의 셀 이동 번호 — 앞쪽 제어 열은 음수다(`_firstCol` 참조). 선택 열은 펼침 열이 있으면 그 앞(-2). */

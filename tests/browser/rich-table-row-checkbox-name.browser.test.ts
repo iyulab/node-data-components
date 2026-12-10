@@ -1,5 +1,5 @@
 import { describe, it, afterEach, expect } from 'vitest';
-import { Locale } from '@iyulab/components/dist/utilities/Locale.js';
+import { Locale } from '@iyulab/components/utilities/locale';
 import '../../src/components/u-rich-table/URichTable';
 
 /**

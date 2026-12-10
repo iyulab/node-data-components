@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { page } from 'vitest/browser';
 import '../../src/components/u-rich-table/URichTable';
-import { Locale } from '@iyulab/components/dist/utilities/Locale.js';
+import { Locale } from '@iyulab/components/utilities/locale';
 
 /**
  * `u-rich-table`'s name comes from the host's `aria-label` — it names the grid and its pagination landmark.

@@ -1,6 +1,6 @@
 // src/components/u-rich-table/utils/clipboard.ts
-import { encodeTsv, decodeTsv } from '@iyulab/components/dist/utilities/tsv.js';
-import { parseNumber } from '@iyulab/components/dist/utilities/format.js';
+import { encodeTsv, decodeTsv } from '@iyulab/components/utilities/tsv';
+import { parseNumber } from '@iyulab/components/utilities/format';
 import type { ColumnDef } from '../types.js';
 
 /**

@@ -3,7 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 
-import { UElement } from '@iyulab/components/dist/components/UElement.js';
+import { UElement } from '@iyulab/components/base';
 import type { HistogramBin, HistogramRange, HistogramRangeDetail, HistogramSeries } from './types.js';
 import { styles } from './styles.js';
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { Locale } from '@iyulab/components/dist/utilities/Locale.js';
+import { Locale } from '@iyulab/components/utilities/locale';
 import { parseTSV } from '../src/components/u-rich-table/utils/clipboard.js';
 import type { ColumnDef } from '../src/components/u-rich-table/types.js';
 

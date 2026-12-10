@@ -2,7 +2,7 @@ import { LitElement, css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 
 import '../src';
-import "@iyulab/components/dist/components/button/UButton.js";
+import "@iyulab/components/button";
 
 interface SampleItem {
   id: number;

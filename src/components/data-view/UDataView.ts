@@ -1,14 +1,14 @@
 ﻿import { html, nothing, svg, type PropertyValues, type SVGTemplateResult, type TemplateResult } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 
-import '@iyulab/components/dist/components/button/UButton.js';
-import { UElement } from '@iyulab/components/dist/components/UElement.js';
-import { isFromControl } from '@iyulab/components/dist/utilities/elements.js';
+import '@iyulab/components/button';
+import { UElement } from '@iyulab/components/base';
+import { isFromControl } from '@iyulab/components/utilities/elements';
 import { messages } from '../../utilities/messages.js';
 import { rowKeyOf, type RowKey } from '../../utilities/row-key.js';
 import { styles } from './UDataView.styles';
-import { delegate } from '@iyulab/components/dist/utilities/listenInShadow.js';
-import { enumeratedValues } from "@iyulab/components/dist/utilities/enumerated.js";
+import { delegate } from '@iyulab/components/utilities/listen-in-shadow';
+import { enumeratedValues } from "@iyulab/components/utilities/enumerated";
 
 export type ViewMode = 'grid' | 'list' | 'table';
 
