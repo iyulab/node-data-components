@@ -11,7 +11,7 @@ export const ACTIONS_MENU_WIDTH = `var(--dc-actions-width, ${SPECIAL_COLUMN_PX.a
 export const cssLength = (w: number | string | undefined): string => (typeof w === 'number' ? `${w}px` : w ?? '');
 
 const ABSOLUTE = /^\s*\d+(\.\d+)?(px|rem|em|ch|pt|pc|cm|mm|in|Q)\s*$/;
-const isAbsolute = (w: number | string | undefined): boolean =>
+export const isAbsolute = (w: number | string | undefined): boolean =>
   typeof w === 'number' ? w > 0 : typeof w === 'string' && ABSOLUTE.test(w);
 
 export interface ColumnLayout {
@@ -37,7 +37,7 @@ export interface ColumnLayout {
  */
 export function columnLayout(
   columns: readonly Pick<ColumnDef, 'width' | 'minWidth'>[],
-  special: { checkbox?: boolean; expand?: boolean; actions?: boolean; actionsMenu?: boolean } = {},
+  special: { checkbox?: boolean; expand?: boolean; actions?: boolean; actionsMenu?: boolean; rowNumbers?: string } = {},
 ): ColumnLayout {
   if (columns.length === 0) return { fixed: false };
   const fixedParts: string[] = [];
@@ -54,10 +54,24 @@ export function columnLayout(
   }
   if (floors.length === 0) return { fixed: true };
   for (const [key, on] of Object.entries(special)) {
-    if (on) fixedParts.push(key === 'actionsMenu' ? ACTIONS_MENU_WIDTH : `${SPECIAL_COLUMN_PX[key as keyof typeof SPECIAL_COLUMN_PX]}px`);
+    if (typeof on === 'string') fixedParts.push(on);
+    else if (on) fixedParts.push(key === 'actionsMenu' ? ACTIONS_MENU_WIDTH : `${SPECIAL_COLUMN_PX[key as keyof typeof SPECIAL_COLUMN_PX]}px`);
   }
   const maxFloor = floors.length === 1 ? floors[0] : `max(${floors.join(', ')})`;
   return { fixed: true, minTableWidth: `calc(${[...fixedParts, `${floors.length} * ${maxFloor}`].join(' + ')})` };
+}
+
+/** 사용자가 줄일 수 있는 바닥(px) — 열이 `minWidth` 를 선언하지 않았을 때. flex-table 과 같다. */
+export const MIN_RESIZE_PX = 40;
+
+/** 행 번호 열의 폭 — 가장 큰 번호의 자릿수를 담는다(자릿수가 같은 동안 쪽을 넘겨도 폭이 그대로다). */
+export const rowNumberWidth = (largest: number): string =>
+  `max(48px, ${String(Math.max(1, largest)).length + 1}ch + 16px)`;
+
+/** 앱이 준 폭 묶음에서 쓸 수 있는 것만 — 저장소에서 되살린 값이라 모양을 믿지 않는다. */
+export function usableWidth(widths: Record<string, number> | null | undefined, key: string): number | undefined {
+  const w = widths && Object.hasOwn(widths, key) ? widths[key] : undefined;
+  return typeof w === 'number' && Number.isFinite(w) && w > 0 ? w : undefined;
 }
 
 /** 머리 칸의 폭 — 고정 폭 열만. 유연 열은 폭을 쓰지 않는다(남는 폭을 받는다). */

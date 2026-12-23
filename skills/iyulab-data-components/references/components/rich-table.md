@@ -188,6 +188,33 @@ columns = [
 - With `width` as well, the column is `max(width, minWidth)`.
 - A column with neither still puts the whole table in the default mode.
 
+### Widths the user sets — `resizable-columns`
+
+```ts
+table.resizableColumns = true;                             // or per column: { key: 'title', label: 'Title', resizable: true }
+table.columnWidths = JSON.parse(localStorage.getItem('docs-widths') ?? '{}');
+table.addEventListener('column-resize', e => {
+  localStorage.setItem('docs-widths', JSON.stringify(e.detail.columnWidths));
+});
+```
+
+- Dragging a header's end edge changes **that column only**. The others keep the width they had; the table scrolls sideways
+  when the columns no longer fit, and leaves the rest empty when they are narrower than its place.
+- Double-clicking the edge brings back the width the column started with. With no width of the user's left, the table is
+  laid out as it would be without the feature.
+- From the keyboard: `Alt` + `←`/`→` on a cell of the column (screen direction, 20px; with `Shift` 100px), `Delete` on the header cell to
+  go back. `Escape` gives up a drag.
+- `minWidth` (40px when there is none) and `maxWidth` are the limits. `maxWidth` limits the resizing only.
+- `columnWidths` holds only the columns the user changed, in pixels — where to keep it is the app's choice. The rest are
+  measured when rows are drawn, and measured again when the table's place changes width.
+- Cards ignore all of this, and a widened column does not make an `auto` table fall back to cards.
+
+## Row numbers: `show-row-numbers`
+
+A column of numbers in the order shown: sorting numbers the rows again from 1, and a page continues from the pages before it
+(`page × pageSize`), in both data modes. It stands after the check box. The number is not data — it is not copied, and
+cards leave it out. A click on it, or `Enter`, opens the row like a click on any other cell.
+
 ## Selection across pages
 
 Two facts are deliberately separate, because in server paging they differ:
@@ -332,6 +359,9 @@ left out when the render returns nothing (`nothing`, `null`, `undefined`, blank 
 | `actionsLabel` | `string` | `''` | | Visible text of the actions column header (attribute `actions-label`). Without it the header has no text but keeps an accessible name, the locale's «Actions» (`0.62.0~`) |
 | `rowAttributes` | `(row) => Record<string, string>` | — | | Extra `data-*` attributes on a row's `tr` or card `li` — to find a row by a business value that is not its key. Other names, and the ones the table sets itself, are ignored with a warning (`0.62.0~`) |
 | `hideToolbar` | `boolean` | `false` | | Draws no toolbar and no selection bar — for a table in a host that shows the selection and its actions itself (a `u-list-page` toolbar with a `u-action-bar`), so the screen does not say "3 selected" twice. `toolbar-end`, `bulk-actions` and the add-row button go with it; selection, `selection-change` and `:state(selected)` stay (`0.51.0~`) |
+| `showRowNumbers` | `boolean` | `false` | | Numbers the rows in the order shown, continuing across pages (attribute `show-row-numbers`) — see *Row numbers* |
+| `resizableColumns` | `boolean` | `false` | | Lets a user change column widths (attribute `resizable-columns`); a column's own `resizable` wins — see *Widths the user sets* |
+| `columnWidths` | `Record<string, number>` | `{}` | | The widths a user has set, column key → pixels. The table updates it; give back what was saved to restore it |
 | `page` | `number` | `0` | | Zero-based page (the pager shows it from 1) |
 | `sortCriteria` | `SortCriteria[]` | `[]` | | Sort shown in the header, `[{ key, direction }]` (0 or 1 entries). Pass a restored sort in server mode |
 | `dataMode` | `'client' \| 'server'` | `'server'` | | Who applies the filter row, sorting and paging (attribute `data-mode`) — `'client'`: the table does, over `data` as the whole set (`0.27.0~`) |
@@ -371,6 +401,8 @@ The pager is `u-pagination` (`@iyulab/components`) — the same pager a list use
 |------|-------------|
 | `base` | The table box (border, rounded corners) around toolbar, table and pagination — style the box here, not on the host |
 | `sort-button` | A column header's sort toggle |
+| `resize-handle` | The edge of a column header that a user drags (`resizableColumns`) |
+| `row-number` | A row's number cell (`showRowNumbers`) |
 | `header-hint` | The info icon beside a column header label whose `description` is set |
 | `toolbar` | The row above the table — the selection count and bulk actions (when it has other content), `toolbar-end`, the add-row button |
 | `selection-bar` | The bar below the rows that carries the count and bulk actions when the toolbar has nothing else |
@@ -435,6 +467,7 @@ type SelectionChange = RichTableEventMap['selection-change'];
 | `sort-change` | `{ criteria }` | A sortable header was clicked: `[{ key, direction }]`, or `[]` when cleared |
 | `filter-change` | `{ keys, filters, filteredCount? }` | A column filter changed. `filters` is every active filter as a model (`{ type: 'text', mode: 'contains', value }` · `{ type: 'equals', value }`), `keys` their columns — `flex-table`'s detail. `filteredCount` is present in `data-mode="client"` |
 | `page-change` | `{ page, pageSize }` | The pager or page-size selector moved (`page` zero-based) |
+| `column-resize` | `{ key, width, columnWidths }` | A user changed a column's width — a drag once, when it ends; a key press each time. `width` is pixels, or `null` when the column went back to its first width; `columnWidths` is the whole set to save |
 | `row-update` | `{ row, field, value, oldValue }` | An inline edit was committed |
 | `row-create` | `{ row }` | The add-row control produced a row |
 | `row-delete` | `{ row }` | The trash-can delete button was clicked, or `Delete` was pressed on selected rows (only when `deletable`) |
@@ -451,6 +484,8 @@ type SelectionChange = RichTableEventMap['selection-change'];
 | `label` | `string` | Header text |
 | `width` | `number\|string` | A number is pixels (as in `@iyulab/flex-table`); a string is a CSS length (`'120px'`, `'8rem'`). See [Column widths](#column-widths) for when it is honoured exactly |
 | `minWidth` | `number\|string` | Floor for the column, same units as `width`. Without `width` the column is flexible — it takes the leftover space and never narrows below the floor. See [A column that takes the rest](#a-column-that-takes-the-rest--minwidth) |
+| `maxWidth` | `number\|string` | How far a user can widen the column. It limits resizing only |
+| `resizable` | `boolean` | Whether a user can resize this column. Defaults to the table's `resizableColumns` |
 | `type` | `'text'\|'number'\|'date'\|'select'\|'badge'` | Cell renderer and editor |
 | `options` | `{ value, label }[]` | Choices for `type: 'select'` |
 | `badgeColors` | `Record<string, string>` | Value → color for `type: 'badge'` |
@@ -573,6 +608,7 @@ cell.
 | Keys | Action |
 |---|---|
 | Arrow keys | Move the focused cell |
+| `Alt` + `←`/`→` | Change the column's width by 20px, with `Shift` 100px (a resizable column); `Delete` on its header cell goes back to the first width |
 | `Enter` | Editable cell: start editing / commit and move down. Non-editable cell: emit `row-activate` |
 | `Escape` | Cancel editing (in a date editor with its calendar open: close the calendar) |
 | `Tab` / `Shift` + `Tab` | On a cell: leave the table. While editing: commit and edit the next / previous editable cell (a cell its row locks is skipped), wrapping across rows — on the last editable cell (`Shift` + `Tab`: the first) commit and leave the table |

@@ -31,7 +31,7 @@ export type DataMessageKey =
   | 'deleteRow' | 'moreActions' | 'expandRow' | 'collapseRow' | 'selectAllOnPage' | 'selectRow'
   | 'columnMenu' | 'autoFitWidth' | 'wider' | 'narrower'
   | 'pagination' | 'paginationOf' | 'actions' | 'totalCount'
-  | 'filterColumn' | 'newRowColumn' | 'sheet' | 'needsReview' | 'groupCount';
+  | 'filterColumn' | 'newRowColumn' | 'rowNumber' | 'sheet' | 'needsReview' | 'groupCount';
 
 export const messages = Locale.namespace<DataMessageKey>('@iyulab/data-components');
 
@@ -75,6 +75,7 @@ messages.register('en', {
   groupCount: '({count})',
   filterColumn: 'Filter {col}',
   newRowColumn: 'New row: {col}',
+  rowNumber: 'Row number',
 });
 
 messages.register('ko', {
@@ -117,4 +118,5 @@ messages.register('ko', {
   groupCount: '({count}건)',
   filterColumn: '{col} 필터',
   newRowColumn: '새 행: {col}',
+  rowNumber: '행 번호',
 });

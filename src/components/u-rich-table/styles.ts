@@ -176,6 +176,52 @@ export const richTableStyles = css`
     box-sizing: border-box;
   }
 
+  /* 사용자가 폭을 정한 표 — 표의 폭은 열의 합이다(자리를 넘으면 행 영역이 스크롤한다). 줄인 열의 긴 낱말은 이웃 칸 위로 넘지 않고 줄을 바꾼다. */
+  table.sized-cols :is(th, td) {
+    overflow-wrap: anywhere;
+  }
+  table.sized-cols :is(.row-number-cell, .actions-cell) {
+    overflow-wrap: normal;
+  }
+
+  /* 열의 합이 자리보다 좁으면 끝의 빈 열이 남는 폭을 받는다 — 줄의 면이 자리 끝까지 이어진다. */
+  table.sized-cols td.filler {
+    padding: 0;
+  }
+  thead td.filler {
+    background: var(--u-bg-color-raised, #FAFAFA);
+    box-shadow: inset 0 -2px 0 var(--u-border-color, #E0E0E0);
+    position: sticky;
+    top: 0;
+  }
+
+  /* 열 폭 손잡이 — 머리 칸의 끝 가장자리. 보이는 것은 가는 선, 잡히는 것은 그보다 넓다. */
+  .resize-handle {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: 8px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .resize-handle::after {
+    content: '';
+    position: absolute;
+    inset-block: 25%;
+    inset-inline-end: 0;
+    border-inline-end: 1px solid var(--u-border-color, #E0E0E0);
+  }
+  .resize-handle:hover::after,
+  .resize-handle.dragging::after {
+    inset-block: 0;
+    border-inline-end: 2px solid var(--u-primary-color, #1976D2);
+  }
+  @media (pointer: coarse) {
+    .resize-handle {
+      inline-size: 24px;
+    }
+  }
+
   thead th {
     padding: 8px;
     background: var(--u-bg-color-raised, #FAFAFA);
@@ -411,6 +457,17 @@ export const richTableStyles = css`
     min-inline-size: max(24px, var(--u-target-size, 0px));
     min-block-size: max(24px, var(--u-target-size, 0px));
     cursor: pointer;
+  }
+
+  /* 행 번호 — 데이터가 아니라 자리의 이름이라 약한 글자로, 자릿수가 서로 맞게. */
+  .row-number-cell,
+  thead th.row-number-cell {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  tbody .row-number-cell {
+    color: var(--dc-muted-color);
   }
 
   .expand-cell {

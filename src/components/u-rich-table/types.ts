@@ -23,6 +23,13 @@ export interface ColumnDef {
    * Declared widths are kept only when every column has an absolute `width` or `minWidth`.
    */
   minWidth?: number | string;
+  /**
+   * How far a user can widen the column (`resizableColumns`), same units as `width`. It limits the resizing only —
+   * the width the table starts with is `width` and `minWidth`.
+   */
+  maxWidth?: number | string;
+  /** Whether a user can resize this column. Defaults to the table's `resizableColumns`. */
+  resizable?: boolean;
   sortable?: boolean;
   /**
    * Whether the column's cells can be edited — opt-in, and only while the table's `editable` is on.
@@ -200,6 +207,12 @@ export interface RichTableEventMap {
    * `filteredCount` is present in `data-mode="client"`: how many rows pass the filters, across all pages.
    */
   'filter-change': CustomEvent<{ keys: string[]; filters: RichTableFilters; filteredCount?: number }>;
+  /**
+   * A user finished changing a column's width: a drag once, when it ends; a key press each time. `width` is in pixels, or
+   * `null` when the column went back to the width it started with. `columnWidths` is every width the user has set — save
+   * it, and give it back as the table's `columnWidths`.
+   */
+  'column-resize': CustomEvent<{ key: string; width: number | null; columnWidths: Record<string, number> }>;
   'page-change': CustomEvent<{ page: number; pageSize: number }>;
   /**
    * TSV pasted onto the table (Ctrl/Cmd + V, not in an editor), parsed into rows for the app to insert.

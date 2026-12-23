@@ -100,6 +100,9 @@ table.data = rows.map(r => ({ ...r, _id: r.userId }));
 | `actionsLabel` | `string` | `''` | 작업 열 머리 칸의 보이는 글자(속성 `actions-label`). 없으면 글자 없이 접근 가능한 이름(로케일 «작업»)만 둔다(`0.62.0~`) |
 | `rowAttributes` | `(row) => Record<string, string>` | — | 행(`tr`) · 카드(`li`)에 붙일 `data-*` 속성 — 키가 아닌 업무 값으로 줄을 찾을 때. 다른 이름과 표가 스스로 다는 이름은 경고와 함께 무시한다(`0.62.0~`) |
 | `page` | `number` | `0` | 현재 페이지 (**0 기준** — 페이저는 1부터 보인다) |
+| `showRowNumbers` | `boolean` | `false` | 행 번호 열(속성 `show-row-numbers`) |
+| `resizableColumns` | `boolean` | `false` | 사용자가 열 폭을 바꿀 수 있게 한다(속성 `resizable-columns`) |
+| `columnWidths` | `Record<string, number>` | `{}` | 사용자가 정한 열 폭 — 열 key → px. 저장해 둔 값을 주면 되살아난다 |
 | `sortCriteria` | `SortCriteria[]` | `[]` | 정렬 `[{ key, direction }]`(길이 0·1) — 헤더 표시. 서버 모드에서 복원한 정렬을 넘긴다 |
 | `dataMode` | `'client' \| 'server'` | `'server'` | 필터 행·정렬·페이지를 누가 적용하는가 — `'client'` 면 `data` 전체를 표가 직접 거르고 정렬하고 나눈다(`totalCount` 무시, 이벤트는 그대로). 속성명 `data-mode` |
 | `loading` | `boolean` | `false` | 로딩 표시 |
@@ -225,6 +228,24 @@ table.footerData = { title: '합계', amount: 12_300_000 };
 
 불러오는 중 · 오류 · 행이 없을 때는 그리지 않는다. 접힌 열의 합계는 합계 줄 아래 한 줄로, 카드에서는 카드 아래 한 줄로 선다.
 
+### 행 번호 — `show-row-numbers`
+
+보이는 순서대로 번호를 매기는 열입니다. 정렬하면 1부터 다시 매기고, 쪽을 넘기면 앞쪽에 이어집니다(두 데이터 모드 모두).
+번호는 데이터가 아니라서 복사와 카드에는 들어가지 않습니다.
+
+### 열 폭 조절 — `resizable-columns`
+
+```typescript
+table.resizableColumns = true;                 // 열마다 정하려면 ColumnDef.resizable
+table.columnWidths = 저장해_둔_폭 ?? {};
+table.addEventListener('column-resize', (e) => 저장(e.detail.columnWidths));
+```
+
+- 머리 칸의 끝 가장자리를 끌면 **그 열만** 바뀝니다. 다른 열은 그대로이고, 자리를 넘으면 표가 옆으로 스크롤합니다.
+- 가장자리를 두 번 누르면 처음 폭으로 돌아갑니다. 끄는 중의 `Escape` 는 끌기를 그만둡니다.
+- 키보드: 그 열의 칸에서 `Alt`+`←`/`→`(20px, `Shift` 를 함께 누르면 100px), 머리 칸에서 `Delete` 는 처음 폭으로.
+- 한계는 `minWidth`(없으면 40px)와 `maxWidth` 입니다. `columnWidths` 에는 사용자가 바꾼 열만 들어 있고, 어디에 저장할지는 앱이 정합니다.
+
 ## ColumnDef
 
 ```typescript
@@ -233,6 +254,8 @@ interface ColumnDef {
   label:    string;                       // 헤더 표시 텍스트
   width?:   number | string;              // 열 너비 — 숫자는 px(flex-table 과 같다), 문자열은 CSS 길이
   minWidth?: number | string;             // 바닥 — width 없이 주면 «유연 열»: 남는 폭을 받고 바닥 아래로 눌리지 않는다
+  maxWidth?: number | string;             // 사용자가 넓힐 수 있는 끝 — 폭 조절에만 쓴다
+  resizable?: boolean;                    // 이 열의 폭을 사용자가 바꿀 수 있는가 — 기본값: 표의 resizableColumns
   align?:   'start' | 'center' | 'end';   // 셀 정렬 — 기본값: number 열은 end, 그 밖은 start
   headerAlign?: 'start' | 'center' | 'end'; // 머리글 정렬 — 기본값: 셀 정렬
   description?: string;               // 열 값의 뜻 — 라벨 옆 정보 아이콘이 툴팁으로 연다(호버 · 아이콘 탭 · 키보드가 머리 칸에 닿을 때)
@@ -367,6 +390,7 @@ row.querySelector('[data-action="row-edit"]');
 | `sort-change` | `{ criteria: SortCriteria[] }` — 해제하면 `[]` |
 | `filter-change` | `{ keys, filters, filteredCount? }` — `filters` 는 열 키 → 모델(`{ type: 'text', mode: 'contains', value }` · `{ type: 'equals', value }` — flex-table 의 필터 모델), `keys` 는 그 열들. `filteredCount` 는 `data-mode="client"` 에서만. 표의 `filters` 로 읽고 줄 수 있다(주면 필터 줄이 채워지고 이벤트는 없다) |
 | `page-change` | `{ page, pageSize }` — `page` 는 0 기준 |
+| `column-resize` | `{ key, width, columnWidths }` — 열 폭을 바꿨다(끌기는 끝날 때 한 번, 키는 누를 때마다). `width` 는 px, 처음 폭으로 돌아갔으면 `null`. `columnWidths` 는 저장할 전체 |
 | `clipboard-paste` | `{ rows }` — `Ctrl`/`Cmd` + `V` 로 붙인 TSV 를 행으로 읽은 것(편집기 밖). 네이티브 `paste` 와 이름을 갈랐다 — 셀 편집기 안의 붙여넣기도 `paste` 로 버블되어 나온다 |
 | `clipboard-error` | `{ action: 'copy' \| 'paste', error }` — 브라우저의 클립보드 이벤트도 Clipboard API 도 텍스트를 받지/주지 못했다 |
 
@@ -387,12 +411,14 @@ React에서는 `URichTableReact`가 이들을 `onSelectionChange` 형태로 노�
 | 칸 | 키 |
 |---|---|
 | 머리 칸 | `Enter` · `Space` — 정렬(정렬 가능한 열) · 전체 선택(선택 열) |
+| 머리 칸 (폭을 바꿀 수 있는 열) | `Delete` — 처음 폭으로 |
 | 필터 칸 | 글자를 치면 그대로 필터 입력에 들어갑니다 · `Enter`/`F2` 로 입력에 들어가기 |
 | 필터 입력 안 | `←` `→` 캐럿 · `↑` `↓` 위아래 행으로 · `Escape` 칸으로 나오기 (목록형 필터는 `↑` `↓` 가 값을 바꾸므로 `Escape` 로 나옵니다) |
 
 | 키 | 동작 |
 |---|---|
 | `↑` `↓` `←` `→` | 셀 포커스 이동 |
+| `Alt` + `←` `→` | 그 열의 폭 20px 조절(`Shift` 를 함께 누르면 100px) — 폭을 바꿀 수 있는 열 |
 | `Enter` | 편집할 수 있는 셀: 편집 시작 / 확정 후 아래 셀로 · 편집할 수 없는 셀: `row-activate` |
 | `Tab` / `Shift+Tab` | 셀에서: 표를 떠남 · 편집 중: 확정하고 다음/이전 편집 칸을 편집(행을 넘어 이어짐) — 마지막 편집 칸의 `Tab`(첫 칸의 `Shift+Tab`)은 확정하고 표를 떠남 |
 | `Escape` | 편집 취소 |

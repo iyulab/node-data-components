@@ -10,7 +10,7 @@ import { richTableStyles } from './styles.js';
 import type { ColumnDef, CellPosition, SortCriteria, RichTableFilters, RichTableFilterModel, RichTableGroup, RowAction, RichTableEventMap, RowActionEventDetail } from './types.js';
 import { effectiveAlign } from './types.js';
 
-import { columnLayout, headerWidth, type ColumnLayout } from './utils/column-layout.js';
+import { columnLayout, cssLength, headerWidth, isAbsolute, MIN_RESIZE_PX, rowNumberWidth, usableWidth, type ColumnLayout } from './utils/column-layout.js';
 import { computeAggregate } from './utils/aggregate.js';
 import { parseTSV, toTSV } from './utils/clipboard.js';
 import { applyFilters, groupKeyOf, groupRows, isEmptyFilter, isRichTableFilterModel, sortRows } from './utils/client-data.js';
@@ -40,6 +40,11 @@ const EXPAND_COL = -1;
  */
 const HEADER_ROW = -2;
 const FILTER_ROW = -1;
+/** 열 폭 키(Alt + ←/→)의 한 걸음(px) · Shift 를 함께 누른 큰 걸음. */
+const RESIZE_STEP = 20;
+const RESIZE_BIG_STEP = 100;
+/** 표가 스스로 그리는 열의 이름 — 열 키와 겹치지 않게 앞에 표식을 둔다. */
+const SPECIAL = { select: '\u0000select', rowNumber: '\u0000row-number', expand: '\u0000expand', actions: '\u0000actions' } as const;
 const ARROW_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 /**
@@ -261,6 +266,27 @@ export class URichTable extends LitElement {
   /** 묶음이 시작하는 줄(`_view` 의 번호) → 그 묶음. 묶지 않으면 비어 있다. */
   private _groupStarts = new Map<number, RichTableGroup>();
 
+  /**
+   * Numbers the rows in the order they are shown, in a column before the data. Sorting numbers them again from 1, and a
+   * page continues from the ones before it — in both data modes. The number is not data: it is left out of copying,
+   * selection and the cards of a narrow screen.
+   */
+  @property({ type: Boolean, attribute: 'show-row-numbers' }) showRowNumbers = false;
+  /**
+   * Lets a user change column widths: dragging a header's end edge, or `Alt` + `←`/`→` on a cell of the column (with
+   * `Shift`, a larger step). Only that column changes — the others keep the width they had, and the table scrolls sideways
+   * when it no longer fits. Double-clicking the edge, or `Delete` on the header cell, brings back the width it started
+   * with. A column's own `resizable` wins over this; its `minWidth` and `maxWidth` are the limits. Each change says so
+   * with `column-resize`.
+   */
+  @property({ type: Boolean, attribute: 'resizable-columns' }) resizableColumns = false;
+  /**
+   * The widths a user has set — column key to pixels. The table updates it as columns are resized; give back what was
+   * saved from `column-resize` to restore it. An empty object is the table's own layout. A key without a column is kept
+   * and does nothing.
+   */
+  @property({ attribute: false }) columnWidths: Record<string, number> = {};
+
   // --- Internal State ---
   @state() private selectedIds = new Set<string>();
   /** 표 자신의 폭(px) — 호스트 크기 관찰. 재기 전에는 `undefined`(표로 그린다). */
@@ -293,7 +319,8 @@ export class URichTable extends LitElement {
 
   /** 표로 그렸을 때 가로로 넘치는가를 재 둔다 — 넘치면 `auto` 가 카드로 물러날 근거. 카드에서는 재지 않는다(마지막 값을 지킨다). */
   private _measureTableNeed(): void {
-    if (this.layout !== 'auto' || this._cardsActive) return;
+    // 사용자가 넓힌 폭은 «열이 들어가지 않는다» 가 아니다 — 넓혔다고 카드로 바뀌면 안 된다.
+    if (this.layout !== 'auto' || this._cardsActive || this._sized) return;
     const wrap = this.renderRoot.querySelector<HTMLElement>('.table-wrap');
     if (!wrap) return;
     const need = wrap.scrollWidth > wrap.clientWidth + 1 ? wrap.scrollWidth : undefined;
@@ -376,6 +403,7 @@ export class URichTable extends LitElement {
   protected willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);
     this._foldColumns();
+    this._checkMeasured((changed as PropertyValues).has('_hostWidth'));
     if (this.dataMode !== 'client') {
       this._view = this.data;
       this._dataIndex.clear();
@@ -546,6 +574,7 @@ export class URichTable extends LitElement {
     return html`<tfoot part="footer">
       <tr>
         ${this.selectable ? html`<td></td>` : ''}
+        ${this.showRowNumbers ? html`<td></td>` : ''}
         ${this._hasExpandColumn ? html`<td></td>` : ''}
         ${shown.map(col => {
           const content = html`<bdi>${this._footerContent(col) ?? ''}</bdi>`;
@@ -555,6 +584,7 @@ export class URichTable extends LitElement {
             : html`<td data-col-key=${col.key} style=${align}>${content}</td>`;
         })}
         ${this._hasActionsColumn ? html`<td class="pinned-end"></td>` : ''}
+        ${this._filler()}
       </tr>
       ${folded === nothing ? nothing : html`<tr><td colspan=${this._colSpan()}>${folded}</td></tr>`}
     </tfoot>`;
@@ -597,6 +627,7 @@ export class URichTable extends LitElement {
     this._syncOverflow();
     this._measureTableNeed();
     this._noteCardFallback();
+    this._applySavedWidths();
     if ((changed as PropertyValues).has('selectedIds')) {
       setCustomState(this._internals, 'selected', this.selectedIds.size > 0);
     }
@@ -754,10 +785,243 @@ export class URichTable extends LitElement {
   private get _layout(): ColumnLayout {
     return columnLayout(this.columns.filter((_, i) => !this._folded.has(i)), {
       checkbox: !!this.selectable,
+      rowNumbers: this.showRowNumbers ? this._rowNumberWidth : undefined,
       expand: this._hasExpandColumn,
       actions: this._hasActionsColumn && !this._hasPrimaryAction,
       actionsMenu: this._hasActionsColumn && this._hasPrimaryAction,
     });
+  }
+
+  // --- Row numbers ---
+
+  /** 이 쪽 첫 행의 번호(1부터) — 앞쪽 쪽들에 이어진다. 표가 쪽을 나누지 않으면 1. */
+  private get _firstRowNumber(): number {
+    return (this.unpaged ? 0 : this.page * this.pageSize) + 1;
+  }
+
+  private get _rowNumberWidth(): string {
+    const total = this.dataMode === 'client' ? this._viewTotal : this.totalCount;
+    return rowNumberWidth(Math.max(total, this._firstRowNumber + this._view.length - 1));
+  }
+
+  // --- Column widths a user sets ---
+  /*
+   * 사용자가 한 열의 폭을 정하면 «그 열만» 바뀌어야 한다. 브라우저의 열 배치는 폭을 정하지 않은 열에 남는 폭을 나누므로,
+   * 처음 폭을 정할 때 지금 그려진 모든 열의 폭을 재서 고정하고(`_measured`) 표의 폭을 그 합으로 둔다 — 합이 자리를 넘으면
+   * 행 영역이 옆으로 스크롤하고, 모자라면 끝의 빈 열(`.filler`)이 남는 폭을 받는다. `columnWidths` 에는 사용자가 정한 열만 들고, 잰 폭은 저장할 것이 아니라 표 안에 남는다.
+   */
+
+  /** 사용자가 폭을 정하기 전의 배치에서 잰 열 폭(px) — `signature` 는 그 배치를 정한 열 선언이다. */
+  private _measured?: { signature: string; px: Map<string, number> };
+  /** 끌기 — 끝나거나 취소될 때까지. */
+  private _drag?: { key: string; startX: number; start: number; width: number; moved: boolean; end: (commit: boolean) => void };
+  /** 다시 재는 동안 지킬 행 영역의 스크롤 자리. */
+  private _keepScroll?: { left: number; top: number };
+
+  private get _hasUserWidths(): boolean {
+    return this.columns.some((col, i) => !this._folded.has(i) && usableWidth(this.columnWidths, col.key) !== undefined);
+  }
+
+  /** 잰 폭으로 고정해 그리는 중인가. */
+  private get _sized(): boolean {
+    return !!this._measured && (this._hasUserWidths || !!this._drag);
+  }
+
+  private _isResizable(col: ColumnDef): boolean {
+    return col.resizable ?? this.resizableColumns;
+  }
+
+  /** 그려지는 열의 이름 — 머리 줄의 순서. */
+  private _columnIds(): string[] {
+    const ids: string[] = [];
+    if (this.selectable) ids.push(SPECIAL.select);
+    if (this.showRowNumbers) ids.push(SPECIAL.rowNumber);
+    if (this._hasExpandColumn) ids.push(SPECIAL.expand);
+    this.columns.forEach((col, i) => { if (!this._folded.has(i)) ids.push(col.key); });
+    if (this._hasActionsColumn) ids.push(SPECIAL.actions);
+    return ids;
+  }
+
+  private _sizedWidth(id: string): string {
+    if (id === SPECIAL.rowNumber) return this._rowNumberWidth;
+    return `${usableWidth(this.columnWidths, id) ?? this._measured?.px.get(id) ?? 0}px`;
+  }
+
+  private _sizedTableWidth(): string {
+    return this._sumWidth(id => this._sizedWidth(id));
+  }
+
+  /** 줄 끝의 빈 칸 — 줄의 면(머리글 · 고른 행 · 합계)이 자리 끝까지 이어진다. */
+  private _filler(): TemplateResult | typeof nothing {
+    return this._sized ? html`<td class="filler" aria-hidden="true"></td>` : nothing;
+  }
+
+  private _sumWidth(widthOf: (id: string) => string): string {
+    return `max(100%, ${this._columnIds().map(widthOf).join(' + ')})`;
+  }
+
+  /** 처음 배치를 정하는 것 — 달라지면 잰 폭이 낡는다. */
+  private _layoutSignature(): string {
+    return JSON.stringify([
+      this._columnIds(),
+      this.columns.map(col => [col.key, col.width ?? null, col.minWidth ?? null]),
+      this._hasPrimaryAction,
+    ]);
+  }
+
+  /** 잰 폭이 낡았으면 버린다 — 이번 렌더는 처음 배치로 그리고, `updated` 가 다시 잰다(화면에 칠하기 전이다). */
+  private _checkMeasured(resized: boolean): void {
+    if (!this._measured || this._drag) return;
+    if (this._hasUserWidths && !resized && this._measured.signature === this._layoutSignature()) return;
+    const wrap = this._sized ? this.renderRoot.querySelector('.table-wrap') : null;
+    if (wrap) this._keepScroll = { left: wrap.scrollLeft, top: wrap.scrollTop };
+    this._measured = undefined;
+  }
+
+  /** 앱이 되살린 폭 — 행이 그려진 처음 배치를 재서 고정한다. 행이 오기 전의 배치는 열의 폭을 말해 주지 않는다. */
+  private _applySavedWidths(): void {
+    if (this._sized) {
+      const keep = this._keepScroll;
+      this._keepScroll = undefined;
+      const wrap = keep && this.renderRoot.querySelector('.table-wrap');
+      if (wrap) wrap.scrollTo({ left: keep.left, top: keep.top, behavior: 'instant' });
+      return;
+    }
+    if (!this._hasUserWidths || this._cardsActive || this.loading || this._view.length === 0) return;
+    if (this._measureColumns()) this.requestUpdate();
+  }
+
+  /** 지금 그려진 열 폭을 잰다. 배치가 없는 자리(숨은 표)에서는 재지 않는다. */
+  private _measureColumns(): boolean {
+    const table = this.renderRoot.querySelector<HTMLElement>('.table-wrap > table');
+    if (!table?.offsetWidth) return false;
+    // 여는 애니메이션으로 줄여 그린 대화상자 안에서도 배치 폭을 얻는다.
+    const scale = table.getBoundingClientRect().width / table.offsetWidth;
+    const by = Math.abs(scale - 1) > 0.01 ? scale : 1;
+    const cells = [...table.querySelectorAll<HTMLElement>(':scope > thead > tr > th')];
+    const px = new Map<string, number>();
+    // 1/64px 로 내린다 — 합이 자리의 폭을 소수점만큼 넘어 스크롤바가 서지 않게.
+    this._columnIds().forEach((id, i) => px.set(id, Math.floor((cells[i].getBoundingClientRect().width / by) * 64) / 64));
+    this._measured = { signature: this._layoutSignature(), px };
+    return true;
+  }
+
+  /** `minWidth` · `maxWidth` 를 px 로. 퍼센트처럼 자리에 기대는 길이는 한계로 쓰지 않는다. */
+  private _limitPx(length: number | string | undefined): number | undefined {
+    if (length === undefined || !isAbsolute(length)) return undefined;
+    if (typeof length === 'number') return length;
+    const probe = document.createElement('div');
+    probe.style.cssText = `position: absolute; visibility: hidden; width: ${cssLength(length)}`;
+    this.renderRoot.append(probe);
+    const px = probe.getBoundingClientRect().width;
+    probe.remove();
+    return px;
+  }
+
+  private _clampWidth(col: ColumnDef, width: number): number {
+    const min = this._limitPx(col.minWidth) ?? MIN_RESIZE_PX;
+    const max = this._limitPx(col.maxWidth) ?? Infinity;
+    return Math.round(Math.max(min, Math.min(max, width)));
+  }
+
+  private _setWidth(key: string, width: number | null): void {
+    const next = { ...this.columnWidths };
+    if (width === null) delete next[key];
+    else next[key] = width;
+    this.columnWidths = next;
+    this._emit('column-resize', { key, width, columnWidths: { ...next } });
+  }
+
+  /** 처음 폭으로 — 사용자가 정한 폭이 없으면 할 일이 없다. */
+  private _resetWidth(key: string): void {
+    if (usableWidth(this.columnWidths, key) !== undefined) this._setWidth(key, null);
+  }
+
+  private _widthOf(key: string): number {
+    return usableWidth(this.columnWidths, key) ?? this._measured?.px.get(key) ?? 0;
+  }
+
+  private _onResizeStart(e: PointerEvent, col: ColumnDef): void {
+    if (e.button !== 0 || !e.isPrimary || this._drag) return;
+    e.preventDefault();
+    if (!this._sized && !this._measureColumns()) return;
+    const handle = e.currentTarget as HTMLElement;
+    const { pointerId } = e;
+    const outward = this._isRtl() ? -1 : 1;
+    const start = this._widthOf(col.key);
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId || !this._drag) return;
+      const width = this._clampWidth(col, start + (ev.clientX - this._drag.startX) * outward);
+      if (ev.clientX === this._drag.startX && !this._drag.moved) return;
+      this._drag.moved = true;
+      this._drag.width = width;
+      this._paintDrag();
+    };
+    const up = (ev: PointerEvent) => { if (ev.pointerId === pointerId) this._drag?.end(true); };
+    const cancel = (ev: PointerEvent) => { if (ev.pointerId === pointerId) this._drag?.end(false); };
+    const key = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      // 대화상자 안의 표 — 끌기를 그만두는 Escape 가 대화상자까지 닫지 않게.
+      ev.preventDefault();
+      ev.stopPropagation();
+      this._drag?.end(false);
+    };
+    const end = (commit: boolean) => {
+      const drag = this._drag;
+      if (!drag) return;
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', cancel);
+      document.removeEventListener('keydown', key, true);
+      handle.classList.remove('dragging');
+      if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+      if (!commit) { drag.width = drag.start; this._paintDrag(); }
+      this._drag = undefined;
+      if (commit && drag.moved && drag.width !== drag.start) this._setWidth(drag.key, drag.width);
+      else this.requestUpdate();
+    };
+    this._drag = { key: col.key, startX: e.clientX, start, width: start, moved: false, end };
+    handle.setPointerCapture(pointerId);
+    handle.classList.add('dragging');
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', cancel);
+    document.addEventListener('keydown', key, true);
+    this.requestUpdate();
+  }
+
+  /** 끄는 동안은 열 하나와 표의 폭만 바꾼다 — 움직일 때마다 모든 행을 다시 그리지 않는다. */
+  private _paintDrag(): void {
+    const drag = this._drag;
+    const table = this.renderRoot.querySelector<HTMLElement>('.table-wrap > table.sized-cols');
+    if (!drag || !table) return;
+    const ids = this._columnIds();
+    const col = table.querySelectorAll<HTMLElement>(':scope > colgroup > col')[ids.indexOf(drag.key)];
+    if (!col) return;
+    col.style.width = `${drag.width}px`;
+    table.style.width = this._sumWidth(id => (id === drag.key ? `${drag.width}px` : this._sizedWidth(id)));
+  }
+
+  /** 열 폭 키 — 칸에서 Alt + ←/→(화면 방향) · 머리 칸에서 Delete. 처리했으면 `true`. */
+  private _onResizeKey(e: KeyboardEvent, origin: EventTarget, fromCell: boolean): boolean {
+    const f = this.focusedCell;
+    if (!f || this.editingCell) return false;
+    if (!fromCell && !(origin instanceof HTMLElement && origin.closest('th[data-cell]'))) return false;
+    const col = this.columns[f.colIndex];
+    if (!col || !this._isResizable(col)) return false;
+    if (e.key === 'Delete' && f.rowIndex === HEADER_ROW) {
+      e.preventDefault();
+      this._resetWidth(col.key);
+      return true;
+    }
+    if (!e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return false;
+    e.preventDefault();
+    if (!this._sized && !this._measureColumns()) return true;
+    const outward = (e.key === 'ArrowRight') !== this._isRtl();
+    const from = this._widthOf(col.key);
+    const width = this._clampWidth(col, from + (outward ? 1 : -1) * (e.shiftKey ? RESIZE_BIG_STEP : RESIZE_STEP));
+    if (width !== Math.round(from)) this._setWidth(col.key, width);
+    return true;
   }
 
   render(): TemplateResult {
@@ -765,7 +1029,9 @@ export class URichTable extends LitElement {
     return html`<div class="base" part="base">
       ${this._renderToolbar()}
       <div class="table-wrap">
-        ${this._cardsActive ? this._renderCards() : html`<table role="grid" aria-label=${this.hostLabel || nothing} class=${this._layout.fixed ? 'fixed-cols' : ''} style=${this._layout.minTableWidth ? `min-width: ${this._layout.minTableWidth}` : nothing}>
+        ${this._cardsActive ? this._renderCards() : html`<table role="grid" aria-label=${this.hostLabel || nothing} class=${this._sized ? 'fixed-cols sized-cols' : this._layout.fixed ? 'fixed-cols' : ''}
+          style=${this._sized ? `width: ${this._sizedTableWidth()}` : this._layout.minTableWidth ? `min-width: ${this._layout.minTableWidth}` : nothing}>
+          ${this._sized ? html`<colgroup>${this._columnIds().map(id => html`<col data-id=${id} style="width: ${this._sizedWidth(id)}">`)}<col></colgroup>` : nothing}
           ${this._renderHeader()}
           <tbody>
             ${this.filterable && this.columns.some(c => c.filterable) ? this._renderFilterRow() : ''}
@@ -946,12 +1212,14 @@ export class URichTable extends LitElement {
                 @change=${this._onSelectAll} />
             </label>
           </th>` : ''}
+          ${this.showRowNumbers ? html`<th class="row-number-cell" style="width: ${this._rowNumberWidth}" aria-label=${messages.text('rowNumber')} data-cell data-row=${HEADER_ROW} data-col=${this._rowNumberCol} tabindex=${this._isTabStop(HEADER_ROW, this._rowNumberCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, this._rowNumberCol)}>#</th>` : ''}
           ${this._hasExpandColumn ? html`<th class="expand-cell" data-cell data-row=${HEADER_ROW} data-col=${EXPAND_COL} tabindex=${this._isTabStop(HEADER_ROW, EXPAND_COL) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, EXPAND_COL)}></th>` : ''}
           ${this.columns.map((col, colIdx) => this._folded.has(colIdx) ? nothing : html`
             <th data-cell data-row=${HEADER_ROW} data-col=${colIdx} data-col-key=${col.key} tabindex=${this._isTabStop(HEADER_ROW, colIdx) ? '0' : '-1'} @focusin=${(e: FocusEvent) => { this._onCellFocus(HEADER_ROW, colIdx); this._onHeaderHintFocus(e); }}
               class=${col.sortable ? 'sortable' : ''}
               style=${this._headerStyle(col)}
               aria-description=${col.description ?? nothing}
+              aria-keyshortcuts=${this._isResizable(col) ? 'Alt+ArrowLeft Alt+ArrowRight Delete' : nothing}
               @focusout=${(e: FocusEvent) => this._onHeaderHintBlur(e)}
               aria-sort=${col.sortable
                 ? (this.sortCriteria[0]?.key === col.key ? (this.sortCriteria[0].direction === 'asc' ? 'ascending' : 'descending') : 'none')
@@ -967,10 +1235,14 @@ export class URichTable extends LitElement {
                     ` : ''}
                   </button>`
                 : html`${col.label}${this._renderHeaderHint(col)}`}
+              ${this._isResizable(col) ? html`<span class="resize-handle" part="resize-handle" aria-hidden="true"
+                @pointerdown=${(e: PointerEvent) => this._onResizeStart(e, col)}
+                @dblclick=${() => this._resetWidth(col.key)}></span>` : nothing}
             </th>
           `)}
           ${this._hasActionsColumn ? html`<th class="actions-cell pinned-end ${this._hasPrimaryAction ? 'with-primary' : ''}" data-cell data-row=${HEADER_ROW} data-col=${this._actionsCol} tabindex=${this._isTabStop(HEADER_ROW, this._actionsCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, this._actionsCol)}
             aria-label=${this.actionsLabel ? nothing : messages.text('actions')}>${this.actionsLabel || nothing}</th>` : ''}
+          ${this._filler()}
         </tr>
       </thead>
     `;
@@ -980,6 +1252,7 @@ export class URichTable extends LitElement {
     return html`
       <tr class="filter-row">
         ${this.selectable ? html`<td data-cell data-row=${FILTER_ROW} data-col=${this._selectCol} tabindex=${this._isTabStop(FILTER_ROW, this._selectCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(FILTER_ROW, this._selectCol)}></td>` : ''}
+        ${this.showRowNumbers ? html`<td data-cell data-row=${FILTER_ROW} data-col=${this._rowNumberCol} tabindex=${this._isTabStop(FILTER_ROW, this._rowNumberCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(FILTER_ROW, this._rowNumberCol)}></td>` : ''}
         ${this._hasExpandColumn ? html`<td data-cell data-row=${FILTER_ROW} data-col=${EXPAND_COL} tabindex=${this._isTabStop(FILTER_ROW, EXPAND_COL) ? '0' : '-1'} @focusin=${() => this._onCellFocus(FILTER_ROW, EXPAND_COL)}></td>` : ''}
         ${this.columns.map((col, colIdx) => this._folded.has(colIdx) ? nothing : html`
           <td data-cell data-row=${FILTER_ROW} data-col=${colIdx} tabindex=${this._isTabStop(FILTER_ROW, colIdx) ? '0' : '-1'} @focusin=${() => this._onCellFocus(FILTER_ROW, colIdx)}>
@@ -1007,6 +1280,7 @@ export class URichTable extends LitElement {
           </td>
         `)}
         ${this._hasActionsColumn ? html`<td class="pinned-end" data-cell data-row=${FILTER_ROW} data-col=${this._actionsCol} tabindex=${this._isTabStop(FILTER_ROW, this._actionsCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(FILTER_ROW, this._actionsCol)}></td>` : ''}
+        ${this._filler()}
       </tr>
     `;
   }
@@ -1132,6 +1406,13 @@ export class URichTable extends LitElement {
               </label>
             </td>
           ` : ''}
+          ${this.showRowNumbers ? html`
+            <td class="row-number-cell ${this._isFocusedCell(rowIdx, this._rowNumberCol) ? 'focused-cell' : ''}" part="row-number"
+              data-cell data-row=${rowIdx} data-col=${this._rowNumberCol}
+              tabindex=${this._isTabStop(rowIdx, this._rowNumberCol) ? '0' : '-1'}
+              @focusin=${() => this._onCellFocus(rowIdx, this._rowNumberCol)}
+              ${delegate<MouseEvent>('click', (e, cell) => this._onCellClick(e, rowIdx, this._rowNumberCol, cell))}>${this._firstRowNumber + rowIdx}</td>
+          ` : ''}
           ${this._hasExpandColumn ? html`
             <td class="expand-cell ${this._isFocusedCell(rowIdx, EXPAND_COL) ? 'focused-cell' : ''}"
               data-cell data-row=${rowIdx} data-col=${EXPAND_COL}
@@ -1150,6 +1431,7 @@ export class URichTable extends LitElement {
             @keydown=${this._actionsKeys}>
             ${this._renderRowActions(row, '-1')}
           </td>` : ''}
+          ${this._filler()}
         </tr>
         ${isExpanded && (foldedFields.length > 0 || (this.expandable && this.detailRenderer)) ? html`
           <tr class="detail-row">
@@ -1344,6 +1626,7 @@ export class URichTable extends LitElement {
     return html`
       <tr class="new-row">
         ${this.selectable ? html`<td class="checkbox-cell"><span class="new-row-marker">+</span></td>` : ''}
+        ${this.showRowNumbers ? html`<td></td>` : ''}
         ${this._hasExpandColumn ? html`<td></td>` : ''}
         ${this.columns.map((col, colIdx) => this._folded.has(colIdx) ? nothing : html`
           <td>
@@ -1356,6 +1639,7 @@ export class URichTable extends LitElement {
           </td>
         `)}
         ${this._hasActionsColumn ? html`<td class="pinned-end"></td>` : ''}
+        ${this._filler()}
       </tr>
     `;
   }
@@ -1572,7 +1856,9 @@ export class URichTable extends LitElement {
    * 앞쪽 제어 열(선택 · 펼침)은 음수, 행 동작 열은 `columns.length` 다. APG Grid: 셀 안의 위젯은 Tab 정지점이
    * 아니라 셀 이동으로 닿는다 — 선택 체크박스가 행마다 Tab 정지점이면 25행 표 하나를 지나는 데 Tab 이 27번 든다.
    */
-  private get _firstCol(): number { return -((this.selectable ? 1 : 0) + (this._hasExpandColumn ? 1 : 0)); }
+  private get _firstCol(): number { return -((this.selectable ? 1 : 0) + (this.showRowNumbers ? 1 : 0) + (this._hasExpandColumn ? 1 : 0)); }
+  /** 행 번호 열 — 펼침 열(`EXPAND_COL`) 앞, 선택 열 뒤. */
+  private get _rowNumberCol(): number { return this._hasExpandColumn ? EXPAND_COL - 1 : -1; }
   /** 접히지 않은 첫 데이터 열. */
   private get _firstDataCol(): number {
     let i = 0;
@@ -1914,7 +2200,9 @@ export class URichTable extends LitElement {
     let span = this.columns.length - this._folded.size;
     if (this._hasActionsColumn) span++;
     if (this.selectable) span++;
+    if (this.showRowNumbers) span++;
     if (this._hasExpandColumn) span++;
+    if (this._sized) span++; // 끝의 빈 열
     return span;
   }
 
@@ -2039,6 +2327,7 @@ export class URichTable extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._drag?.end(false);
     this._wrapObserver?.disconnect();
     this._wrapObserver = undefined;
     this._hostObserver?.disconnect();
@@ -2068,6 +2357,7 @@ export class URichTable extends LitElement {
     // 셀 키보드 모델은 셀에서 온 키만 — 필터 입력·행 체크박스·행 동작 버튼의 키는 그 컨트롤의 것이다
     // (←/→ 는 캐럿을, Space 는 글자·체크를, Delete 는 글자를). 호스트 자체에 보낸 키는 그대로 받는다.
     const fromCell = origin === this || (origin instanceof HTMLElement && origin.hasAttribute('data-cell'));
+    if (this._onResizeKey(e, origin, fromCell)) return;
     // 선택·펼침 셀의 컨트롤(클릭으로 포커스가 들어간 체크박스·버튼)에서는 화살표만 셀 이동이다 —
     // Space·Enter 는 그 컨트롤의 것(체크·펼침)이라 여기서 다시 처리하면 두 번 토글된다.
     if (!fromCell && !this.editingCell && this.focusedCell && ARROW_KEYS.has(e.key)
@@ -2089,6 +2379,8 @@ export class URichTable extends LitElement {
       if (colIndex === EXPAND_COL && this._hasExpandColumn && r) {
         e.preventDefault();
         this._onExpandToggle(r, this._rowId(r, rowIndex));
+      } else if (this.showRowNumbers && colIndex === this._rowNumberCol) {
+        this._fireRowActivate(rowIndex, 'keyboard');
       } else if (colIndex === this._actionsCol) {
         e.preventDefault();
         (origin as HTMLElement).querySelector?.<HTMLButtonElement>('button')?.focus();

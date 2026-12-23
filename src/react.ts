@@ -74,6 +74,7 @@ const RICH_TABLE_EVENTS = {
   onRowActivate: 'row-activate',
   onSortChange: 'sort-change',
   onFilterChange: 'filter-change',
+  onColumnResize: 'column-resize',
   onPageChange: 'page-change',
   onClipboardPaste: 'clipboard-paste',
   onClipboardError: 'clipboard-error',

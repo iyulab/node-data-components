@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **`u-rich-table` — a user can change column widths (`resizable-columns`, or `resizable` on a column).** Dragging a header's
+  end edge changes that column only: the others keep their width and the table scrolls sideways when it no longer fits.
+  Double-clicking the edge brings the first width back. On a cell of the column, `Alt` + `←`/`→` does the same from the
+  keyboard (with `Shift`, a larger step), and `Delete` on the header cell goes back. `minWidth` and the new `maxWidth` are
+  the limits. `column-resize` carries every width the user has set, and giving it back as `columnWidths` restores them.
+- **`u-rich-table` — a row-number column (`show-row-numbers`).** Rows are numbered in the order shown: again from 1 after
+  a sort, continuing from the pages before in both data modes. The number is left out of copying and of cards.
+
 ## [0.65.0] - 2026-12-16
 
 ### Changed — breaking
