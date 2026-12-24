@@ -1,7 +1,6 @@
 import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { styleMap } from 'lit/directives/style-map.js';
 
 import { UElement } from '@iyulab/components/base';
 import type { HistogramBin, HistogramRange, HistogramRangeDetail, HistogramSeries } from './types.js';
@@ -337,7 +336,7 @@ export class UHistogram extends UElement {
     const edge = tipAt === null ? undefined : tipAt / n < 0.16 ? 'start' : tipAt / n > 0.84 ? 'end' : undefined;
 
     return html`
-      <div class="base" part="base" style=${styleMap({ '--_n': String(n) })}>
+      <div class="base" part="base" .style=${`--_n: ${n}`}>
         <div class="plot" part="plot"
           role=${pick ? 'listbox' : 'list'}
           aria-label=${ifDefined(this.label)}
@@ -354,7 +353,7 @@ export class UHistogram extends UElement {
           @focus=${this.onFocus}
           @blur=${this.onBlur}
           @keydown=${this.onKeydown}>
-          ${sel ? html`<div class="band" part="band" style=${styleMap({ '--_a': String(sel[0]), '--_span': String(sel[1] - sel[0] + 1) })}></div>` : nothing}
+          ${sel ? html`<div class="band" part="band" .style=${`--_a: ${sel[0]}; --_span: ${sel[1] - sel[0] + 1}`}></div>` : nothing}
           ${this.bins.map((b, i) => html`
             <div class="bin" part="bin" id="bin-${i}"
               role=${pick ? 'option' : 'listitem'}
@@ -362,17 +361,17 @@ export class UHistogram extends UElement {
               aria-selected=${pick ? String(!!sel && i >= sel[0] && i <= sel[1]) : nothing}
               ?data-out=${!!sel && (i < sel[0] || i > sel[1])}
               ?data-cursor=${pick && this.cursor === i}>
-              ${b.total ? html`<span class="total" style=${styleMap({ '--_h': String(b.total / max) })}></span>` : nothing}
+              ${b.total ? html`<span class="total" .style=${`--_h: ${b.total / max}`}></span>` : nothing}
               ${series.map((s) => {
                 const c = typeof b.counts === 'number' ? b.counts : b.counts[s.id] ?? 0;
-                return c ? html`<span class="part" data-tone=${s.tone ?? 'neutral'} style=${styleMap({ '--_h': String(c / max) })}></span>` : nothing;
+                return c ? html`<span class="part" data-tone=${s.tone ?? 'neutral'} .style=${`--_h: ${c / max}`}></span>` : nothing;
               })}
             </div>`)}
-          ${tip === null ? nothing : html`<div class="tip" part="tip" aria-hidden="true" data-edge=${ifDefined(edge)} style=${styleMap({ '--_at': String(tipAt) })}>${tip}</div>`}
+          ${tip === null ? nothing : html`<div class="tip" part="tip" aria-hidden="true" data-edge=${ifDefined(edge)} .style=${`--_at: ${tipAt}`}>${tip}</div>`}
         </div>
         <div class="axis" part="axis" aria-hidden="true">
           ${this.bins.map((b, i) => b.tick
-            ? html`<span class="tick" ?data-strong=${b.tickStrong} style=${styleMap({ '--_i': String(i) })}>${b.tick}</span>`
+            ? html`<span class="tick" ?data-strong=${b.tickStrong} .style=${`--_i: ${i}`}>${b.tick}</span>`
             : nothing)}
         </div>
         ${this.legend && this.series.length > 1 ? html`

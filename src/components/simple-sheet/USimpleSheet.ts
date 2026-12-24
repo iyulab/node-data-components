@@ -387,7 +387,7 @@ export class USimpleSheet extends UElement {
           <table
             role="presentation"
             class="sheet-table"
-            style="width:${this._tableWidth()}px"
+            .style=${`width:${this._tableWidth()}px`}
             ${delegate('mousedown', this._onTableMouseDown)}
             @mouseover=${this._onTableMouseOver}
             @dblclick=${this._onTableDblClick}
@@ -399,7 +399,7 @@ export class USimpleSheet extends UElement {
                   <th
                     role="columnheader"
                     class="col-header ${this._isColSelected(c) ? 'col-selected' : ''}"
-                    style=${this._colWidthStyle(c)}
+                    .style=${this._colWidthStyle(c)}
                     ${delegate('mousedown', (e: MouseEvent) => this._onColHeaderMouseDown(e, c))}
                     @contextmenu=${(e: MouseEvent) => this._onColHeaderContextMenu(e, c)}
                   >
@@ -1098,7 +1098,7 @@ export class USimpleSheet extends UElement {
     `;
     return html`
       <div class="col-menu" role="menu" aria-label=${messages.text('columnMenu', { col: label })}
-        style="left:${x}px;top:${y}px"
+        .style=${`left:${x}px;top:${y}px`}
         @keydown=${this._onColMenuKeyDown}>
         ${item('autofit', messages.text('autoFitWidth'), () => this._forMenuCols(c => this._autofitCol(c)), false)}
         ${item('wider', messages.text('wider'), () => this._forMenuCols(c => this._setColWidth(c, (this._colWidths[c] ?? USimpleSheet.DEFAULT_COL_WIDTH) + USimpleSheet.COL_RESIZE_STEP)), true)}

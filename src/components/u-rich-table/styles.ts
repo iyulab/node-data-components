@@ -95,6 +95,9 @@ export const richTableStyles = css`
   .toolbar .idle {
     visibility: hidden;
   }
+  .toolbar .toolbar-space {
+    flex: 1;
+  }
   .bulk-actions {
     display: contents;
   }

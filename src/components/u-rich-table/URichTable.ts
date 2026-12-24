@@ -580,8 +580,8 @@ export class URichTable extends LitElement {
           const content = html`<bdi>${this._footerContent(col) ?? ''}</bdi>`;
           const align = `text-align: ${effectiveAlign(col)}`;
           return col === lead
-            ? html`<th scope="row" data-col-key=${col.key} style=${align}>${content}</th>`
-            : html`<td data-col-key=${col.key} style=${align}>${content}</td>`;
+            ? html`<th scope="row" data-col-key=${col.key} .style=${align}>${content}</th>`
+            : html`<td data-col-key=${col.key} .style=${align}>${content}</td>`;
         })}
         ${this._hasActionsColumn ? html`<td class="pinned-end"></td>` : ''}
         ${this._filler()}
@@ -1030,8 +1030,8 @@ export class URichTable extends LitElement {
       ${this._renderToolbar()}
       <div class="table-wrap">
         ${this._cardsActive ? this._renderCards() : html`<table role="grid" aria-label=${this.hostLabel || nothing} class=${this._sized ? 'fixed-cols sized-cols' : this._layout.fixed ? 'fixed-cols' : ''}
-          style=${this._sized ? `width: ${this._sizedTableWidth()}` : this._layout.minTableWidth ? `min-width: ${this._layout.minTableWidth}` : nothing}>
-          ${this._sized ? html`<colgroup>${this._columnIds().map(id => html`<col data-id=${id} style="width: ${this._sizedWidth(id)}">`)}<col></colgroup>` : nothing}
+          .style=${this._sized ? `width: ${this._sizedTableWidth()}` : this._layout.minTableWidth ? `min-width: ${this._layout.minTableWidth}` : ''}>
+          ${this._sized ? html`<colgroup>${this._columnIds().map(id => html`<col data-id=${id} .style=${`width: ${this._sizedWidth(id)}`}>`)}<col></colgroup>` : nothing}
           ${this._renderHeader()}
           <tbody>
             ${this.filterable && this.columns.some(c => c.filterable) ? this._renderFilterRow() : ''}
@@ -1074,7 +1074,7 @@ export class URichTable extends LitElement {
     return html`
       <div class="toolbar ${this._toolbarIsEmpty ? 'empty' : ''}" part="toolbar">
         ${this.selectable && !this._selectionBelow ? this._renderSelection(idle) : ''}
-        <div style="flex:1"></div>
+        <div class="toolbar-space"></div>
         <slot name="toolbar-end" @slotchange=${this._onToolbarEndSlotChange}></slot>
         ${this.addable ? html`
           <button class="btn btn-success" @click=${this._onAddRowClick}>${this.addRowLabel || messages.text('addRow')}</button>
@@ -1212,12 +1212,12 @@ export class URichTable extends LitElement {
                 @change=${this._onSelectAll} />
             </label>
           </th>` : ''}
-          ${this.showRowNumbers ? html`<th class="row-number-cell" style="width: ${this._rowNumberWidth}" aria-label=${messages.text('rowNumber')} data-cell data-row=${HEADER_ROW} data-col=${this._rowNumberCol} tabindex=${this._isTabStop(HEADER_ROW, this._rowNumberCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, this._rowNumberCol)}>#</th>` : ''}
+          ${this.showRowNumbers ? html`<th class="row-number-cell" .style=${`width: ${this._rowNumberWidth}`} aria-label=${messages.text('rowNumber')} data-cell data-row=${HEADER_ROW} data-col=${this._rowNumberCol} tabindex=${this._isTabStop(HEADER_ROW, this._rowNumberCol) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, this._rowNumberCol)}>#</th>` : ''}
           ${this._hasExpandColumn ? html`<th class="expand-cell" data-cell data-row=${HEADER_ROW} data-col=${EXPAND_COL} tabindex=${this._isTabStop(HEADER_ROW, EXPAND_COL) ? '0' : '-1'} @focusin=${() => this._onCellFocus(HEADER_ROW, EXPAND_COL)}></th>` : ''}
           ${this.columns.map((col, colIdx) => this._folded.has(colIdx) ? nothing : html`
             <th data-cell data-row=${HEADER_ROW} data-col=${colIdx} data-col-key=${col.key} tabindex=${this._isTabStop(HEADER_ROW, colIdx) ? '0' : '-1'} @focusin=${(e: FocusEvent) => { this._onCellFocus(HEADER_ROW, colIdx); this._onHeaderHintFocus(e); }}
               class=${col.sortable ? 'sortable' : ''}
-              style=${this._headerStyle(col)}
+              .style=${this._headerStyle(col)}
               aria-description=${col.description ?? nothing}
               aria-keyshortcuts=${this._isResizable(col) ? 'Alt+ArrowLeft Alt+ArrowRight Delete' : nothing}
               @focusout=${(e: FocusEvent) => this._onHeaderHintBlur(e)}
@@ -1227,7 +1227,7 @@ export class URichTable extends LitElement {
               ${col.sortable
                 // 정렬은 머리 칸을 채우는 버튼이다 — 클릭만 받는 th 는 키보드로 닿지 않았다.
                 ? html`<button type="button" class="sort-button" part="sort-button" tabindex="-1"
-                    style=${this._headerAlign(col) === 'end' ? 'justify-content: flex-end' : this._headerAlign(col) === 'center' ? 'justify-content: center' : ''}
+                    .style=${this._headerAlign(col) === 'end' ? 'justify-content: flex-end' : this._headerAlign(col) === 'center' ? 'justify-content: center' : ''}
                     @click=${() => this._onSortClick(col.key)}>
                     ${col.label}${this._renderHeaderHint(col)}
                     ${this.sortCriteria[0]?.key === col.key ? html`
@@ -1587,7 +1587,7 @@ export class URichTable extends LitElement {
         data-row=${rowIdx}
         data-col=${colIdx}
         tabindex=${this._isTabStop(rowIdx, colIdx) ? '0' : '-1'}
-        style=${effectiveAlign(col) !== 'start' ? `text-align: ${effectiveAlign(col)}` : ''}
+        .style=${effectiveAlign(col) !== 'start' ? `text-align: ${effectiveAlign(col)}` : ''}
         @focus=${() => this._onCellFocus(rowIdx, colIdx)}
         ${delegate<MouseEvent>('click', (e, td) => this._onCellClick(e, rowIdx, colIdx, td))}
         aria-readonly=${this._isCellEditable(col, row) ? nothing : 'true'}
@@ -1611,7 +1611,7 @@ export class URichTable extends LitElement {
     }
     if (col.type === 'badge' && col.badgeColors) {
       const color = col.badgeColors[String(value)] ?? '#f3f4f6';
-      return html`<span class="badge" style="background:${color}">${this._getOptionLabel(col, value)}</span>`;
+      return html`<span class="badge" .style=${`background:${color}`}>${this._getOptionLabel(col, value)}</span>`;
     }
     if (col.type === 'select' && col.options) {
       return this._getOptionLabel(col, value);

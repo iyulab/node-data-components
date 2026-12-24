@@ -12,6 +12,12 @@
 - **`u-rich-table` — a row-number column (`show-row-numbers`).** Rows are numbered in the order shown: again from 1 after
   a sort, continuing from the pages before in both data modes. The number is left out of copying and of cards.
 
+### Fixed
+
+- **`u-data-view`, `u-simple-sheet`, `u-histogram` and `u-rich-table` are laid out under a strict content security policy.**
+  Column widths, alignment, badge colours and bar heights were written as `style` attributes, which `style-src 'self'`
+  refuses; they are set as properties now. A page needs no `'unsafe-inline'` for these elements.
+
 ## [0.65.0] - 2026-12-16
 
 ### Changed — breaking

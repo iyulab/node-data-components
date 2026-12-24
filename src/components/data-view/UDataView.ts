@@ -322,7 +322,7 @@ export class UDataView extends UElement {
 
   private renderGrid() {
     return html`
-      <div class="grid" role="list" style="--min-width: ${this.gridMinWidth}; --gap: ${this.gap};"
+      <div class="grid" role="list" .style=${`--min-width: ${this.gridMinWidth}; --gap: ${this.gap};`}
         ${delegate('click', this._onItemsClick)} @keydown=${this._onItemsKeyDown}>
         ${this.data.map((item, index) => this.renderGridItem(item, index))}
       </div>
@@ -331,7 +331,7 @@ export class UDataView extends UElement {
 
   private renderList() {
     return html`
-      <div class="list" role="list" style="--gap: ${this.gap};"
+      <div class="list" role="list" .style=${`--gap: ${this.gap};`}
         ${delegate('click', this._onItemsClick)} @keydown=${this._onItemsKeyDown}>
         ${this.data.map((item, index) => this.renderListItem(item, index))}
       </div>
@@ -347,7 +347,7 @@ export class UDataView extends UElement {
           <thead>
             <tr>
               ${cols.map(col => html`
-                <th style=${col.width != null ? `width: ${typeof col.width === 'number' ? `${col.width}px` : col.width}` : ''}>
+                <th .style=${col.width != null ? `width: ${typeof col.width === 'number' ? `${col.width}px` : col.width}` : ''}>
                   ${col.label || this.formatLabel(col.key)}
                 </th>
               `)}
