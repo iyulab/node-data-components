@@ -2,6 +2,7 @@ import { describe, it, afterEach, expect } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import '../../src/components/simple-sheet/USimpleSheet';
 import { MOD } from './modifier';
+import { keys } from './tab';
 
 /**
  * `u-simple-sheet` 키보드 계약 — 게시 문서(`docs/USimpleSheet.md` · 스킬 `simple-sheet.md`)의 키 표.
@@ -46,8 +47,8 @@ const active = (el: Sheet): [number, number] => {
 
 const editor = (el: Sheet) => el.shadowRoot!.querySelector<HTMLInputElement>('td.cell input');
 
-const press = async (el: Sheet, keys: string) => {
-  await userEvent.keyboard(keys);
+const press = async (el: Sheet, sequence: string) => {
+  await userEvent.keyboard(keys(sequence));
   await el.updateComplete;
 };
 

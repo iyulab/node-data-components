@@ -1,5 +1,6 @@
 import { describe, it, afterEach, expect } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { pressTab } from './tab';
 import '../../src/components/data-view/UDataView';
 import type { UDataView } from '../../src/components/data-view/UDataView';
 
@@ -33,16 +34,16 @@ describe('u-data-view toolbar — one Tab stop, arrow keys between the layouts',
   it('🔴Tab lands on the selected layout once, the next Tab goes to the records', async () => {
     await mount();
     before.focus();
-    await userEvent.tab();
+    await pressTab();
     expect(active()).toBe(tools()[0]); // grid 가 선택돼 있다
-    await userEvent.tab();
+    await pressTab();
     expect((active() as HTMLElement | null)?.dataset.index).toBe('0'); // 툴바 단추 둘을 건너 첫 레코드로
   });
 
   it('arrows move focus between the layouts (wrapping), Enter switches, the stop follows', async () => {
     await mount();
     before.focus();
-    await userEvent.tab();
+    await pressTab();
     await userEvent.keyboard('{ArrowRight}');
     expect(active()).toBe(tools()[1]);
     await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');

@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import '../../src/components/u-rich-table/URichTable';
 import { MOD } from './modifier';
+import { keys } from './tab';
 
 /**
  * `u-rich-table` keyboard model, pressed with real keys.
@@ -48,8 +49,8 @@ const settle = async () => {
   await table.updateComplete;
   await new Promise((r) => setTimeout(r, 30));
 };
-const press = async (keys: string) => {
-  await userEvent.keyboard(keys);
+const press = async (sequence: string) => {
+  await userEvent.keyboard(keys(sequence));
   await settle();
 };
 const cell = (r: number, c: number) =>
@@ -196,7 +197,7 @@ describe('u-rich-table keyboard — keys in a filter box are the box’s', () =>
     await userEvent.click(cell(0, 1));
     await settle();
     await userEvent.click(filterInput());
-    await press('xy{Home}{Delete}');
+    await press('xy{ArrowLeft}{ArrowLeft}{Delete}'); // Home does not move the caret on macOS
     expect(filterInput().value).toBe('y');
     expect(deleted).toEqual([]);
     await press(`{${MOD}>}a{/${MOD}}`);
