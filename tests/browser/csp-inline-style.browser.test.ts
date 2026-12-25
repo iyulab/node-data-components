@@ -5,6 +5,7 @@ import '../../src/components/simple-sheet/USimpleSheet';
 import '../../src/components/u-histogram/UHistogram';
 import '../../src/components/u-floor-plan/UFloorPlan';
 import '../../src/components/u-matrix/UMatrix';
+import '../../src/components/u-period-chart/UPeriodChart';
 import '../../src/components/u-rich-table/URichTable';
 
 /**
@@ -80,6 +81,16 @@ describe('no element writes an inline style attribute', () => {
     });
     expect(violations).toEqual([]);
     expect(find(root, '.c').style.getPropertyValue('--_f')).toBe('50%');
+  });
+
+  it('u-period-chart', async () => {
+    const root = await mount('u-period-chart', {
+      label: 'Sales', slots: ['a', 'b'].map((id) => ({ id, label: id })), value: ['a', 'a'],
+      lanes: [{ id: 'l', height: 80, series: [{ type: 'bar', values: [1, 2] }] }],
+    });
+    expect(violations).toEqual([]);
+    expect(find(root, '.slot').style.getPropertyValue('--_w')).toMatch(/px$/);
+    expect(find(root, '.plot').getBoundingClientRect().height).toBeGreaterThan(80);
   });
 
   it('u-matrix', async () => {

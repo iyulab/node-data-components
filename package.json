@@ -44,7 +44,8 @@
     "./u-source-facts": "./src/components/u-source-facts/USourceFacts.js",
     "./u-histogram": "./src/components/u-histogram/UHistogram.js",
     "./u-matrix": "./src/components/u-matrix/UMatrix.js",
-    "./u-floor-plan": "./src/components/u-floor-plan/UFloorPlan.js"
+    "./u-floor-plan": "./src/components/u-floor-plan/UFloorPlan.js",
+    "./u-period-chart": "./src/components/u-period-chart/UPeriodChart.js"
   },
   "sideEffects": [
     "./dist/components/data-view/UDataView.js",
@@ -61,8 +62,10 @@
     "./src/components/u-histogram/UHistogram.ts",
     "./dist/components/u-matrix/UMatrix.js",
     "./dist/components/u-floor-plan/UFloorPlan.js",
+    "./dist/components/u-period-chart/UPeriodChart.js",
     "./src/components/u-matrix/UMatrix.ts",
     "./src/components/u-floor-plan/UFloorPlan.ts",
+    "./src/components/u-period-chart/UPeriodChart.ts",
     "./dist/index.js",
     "./src/index.ts",
     "./dist/react.js",

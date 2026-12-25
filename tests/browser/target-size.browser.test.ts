@@ -436,6 +436,17 @@ const FIXTURES: Record<string, Fixture | Fixture[]> = {
     },
     targets: () => inShadow(document.querySelector('u-histogram')!, '.plot'),
   },
+  'u-period-chart': {
+    state: '기간 고르기',
+    html: '<u-period-chart selectable label="Sales" style="width:400px"></u-period-chart>',
+    prepare: async (host) => {
+      const c = host as HTMLElement & { slots: unknown; lanes: unknown; updateComplete: Promise<unknown> };
+      c.slots = ['a', 'b', 'c'].map((id) => ({ id, label: id }));
+      c.lanes = [{ id: 'l', height: 80, series: [{ type: 'bar', values: [1, 2, 3] }] }];
+      await c.updateComplete;
+    },
+    targets: () => inShadow(document.querySelector('u-period-chart')!, '.plot'),
+  },
   'u-floor-plan': [['칸', 'detail'], ['랙', 'overview'], ['작은 지도', 'mini']].map(([state, density]) => ({
     state,
     html: `<u-floor-plan label="Level 2" per-row="3" density="${density}" style="width:${density === 'detail' ? 640 : 340}px"></u-floor-plan>`,
@@ -663,7 +674,7 @@ describe('WCAG 2.2 SC 2.5.8 — 타깃 크기(최소) 게이트', () => {
       expect(
         `판정 ${Object.keys(FIXTURES).length}(${states}상태) · 미판정 ${unjudged.length}(${unjudged.join(' ')})` +
         ` · 대상아님 ${NOT_A_TARGET.size} · 인라인예외 ${INLINE_PROSE.size}`,
-      ).toBe('판정 6(10상태) · 미판정 0() · 대상아님 2 · 인라인예외 0');
+      ).toBe('판정 7(11상태) · 미판정 0() · 대상아님 2 · 인라인예외 0');
     });
 
     it('규칙 표에 «등록되지 않은» 이름이 남아 있지 않다 (표가 낡지 않게)', () => {

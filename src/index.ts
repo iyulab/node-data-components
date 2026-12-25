@@ -6,6 +6,8 @@ export * from './components/u-source-facts/USourceFacts';
 export * from './components/u-histogram/UHistogram';
 export * from './components/u-floor-plan/UFloorPlan';
 export type { FloorCell, FloorCellDragEndDetail, FloorCellPickDetail, FloorCellRef, FloorCellSelectDetail, FloorDensity, FloorDensityChangeDetail, FloorPicking, FloorUnit, FloorUnitSelectDetail } from './components/u-floor-plan/types';
+export * from './components/u-period-chart/UPeriodChart';
+export type { PeriodAt, PeriodBar, PeriodBars, PeriodLane, PeriodLine, PeriodMark, PeriodPoint, PeriodRange, PeriodRangeDetail, PeriodSeries, PeriodSlot, PeriodTick, PeriodTone } from './components/u-period-chart/types';
 export * from './components/u-matrix/UMatrix';
 export { matrixGlyph } from './components/u-matrix/glyph';
 

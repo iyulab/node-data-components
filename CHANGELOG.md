@@ -15,6 +15,12 @@
   is not, and for many units on a phone a small map with one row large below it. `picking` asks where something should go
   and fades the cells that cannot take it; with `drag-label` the selected cell can be dragged there. `route` draws the way
   from the door. The plan is one Tab stop and the arrow keys go across it.
+- **`u-period-chart` — lines and bars over one stretch of time, and a range picked from it.** Lanes stand under each other on
+  one time axis with a scale of their own: a season so far against the last one with the weekly difference below, or the
+  share that went out on time over the counts behind it. A line can end today in the middle of a week and go on as a
+  dotted forecast; words are written at the end of a line, at a point and on the distance between two lines, in place of a
+  legend. With `selectable`, dragging or the arrow keys pick a range of slots, and charts given the same `value` show the
+  same range.
 - **`u-rich-table` — a user can change column widths (`resizable-columns`, or `resizable` on a column).** Dragging a header's
   end edge changes that column only: the others keep their width and the table scrolls sideways when it no longer fits.
   Double-clicking the edge brings the first width back. On a cell of the column, `Alt` + `←`/`→` does the same from the
