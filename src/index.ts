@@ -4,6 +4,8 @@ export * from './components/u-rich-table/URichTable';
 export * from './components/u-record-picker/URecordPicker';
 export * from './components/u-source-facts/USourceFacts';
 export * from './components/u-histogram/UHistogram';
+export * from './components/u-floor-plan/UFloorPlan';
+export type { FloorCell, FloorCellDragEndDetail, FloorCellPickDetail, FloorCellRef, FloorCellSelectDetail, FloorDensity, FloorDensityChangeDetail, FloorPicking, FloorUnit, FloorUnitSelectDetail } from './components/u-floor-plan/types';
 export * from './components/u-matrix/UMatrix';
 export { matrixGlyph } from './components/u-matrix/glyph';
 

@@ -60,7 +60,7 @@ export default defineConfig({
             'rich-table-edit-follows-row', 'rich-table-filter-row', 'rich-table-cards', 'simple-sheet-keyboard',
             'simple-sheet-column-resize', 'u-record-picker-dialog', 'u-record-picker-form-enter', 'u-record-picker-clear-target',
             'u-record-picker-dialog-search-name', 'u-simple-sheet-rtl', 'rich-table-rtl', 'rich-table-row-menu',
-            'matrix',
+            'matrix', 'floor-plan',
           ].map((name) => `tests/browser/${name}.browser.test.ts`),
           browser: {
             enabled: true,

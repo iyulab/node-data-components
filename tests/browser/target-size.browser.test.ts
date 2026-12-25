@@ -436,6 +436,17 @@ const FIXTURES: Record<string, Fixture | Fixture[]> = {
     },
     targets: () => inShadow(document.querySelector('u-histogram')!, '.plot'),
   },
+  'u-floor-plan': [['칸', 'detail'], ['랙', 'overview'], ['작은 지도', 'mini']].map(([state, density]) => ({
+    state,
+    html: `<u-floor-plan label="Level 2" per-row="3" density="${density}" style="width:${density === 'detail' ? 640 : 340}px"></u-floor-plan>`,
+    prepare: async (host: Element) => {
+      const f = host as HTMLElement & Record<string, unknown> & { updateComplete: Promise<unknown> };
+      f.units = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, label: id }));
+      f.cell = () => ({ value: 5 });
+      await f.updateComplete;
+    },
+    targets: () => inShadow(document.querySelector('u-floor-plan')!, 'button'),
+  })),
   'u-matrix': {
     state: '묶음 · 열 고르기',
     html: '<u-matrix selectable-columns label="Permissions"></u-matrix>',
@@ -652,7 +663,7 @@ describe('WCAG 2.2 SC 2.5.8 — 타깃 크기(최소) 게이트', () => {
       expect(
         `판정 ${Object.keys(FIXTURES).length}(${states}상태) · 미판정 ${unjudged.length}(${unjudged.join(' ')})` +
         ` · 대상아님 ${NOT_A_TARGET.size} · 인라인예외 ${INLINE_PROSE.size}`,
-      ).toBe('판정 5(7상태) · 미판정 0() · 대상아님 2 · 인라인예외 0');
+      ).toBe('판정 6(10상태) · 미판정 0() · 대상아님 2 · 인라인예외 0');
     });
 
     it('규칙 표에 «등록되지 않은» 이름이 남아 있지 않다 (표가 낡지 않게)', () => {

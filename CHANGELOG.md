@@ -9,6 +9,12 @@
   key; the arrow keys go through cells, column headers and group headings, and the table is one Tab stop. A cell can show
   that its value is inherited, was edited and not saved, or blocks saving, and `notices` put a line across the table under
   a row. The header and the row names stay in view; `single-below` turns a wide table into a one-column list on a phone.
+- **`u-floor-plan` — the plan of a floor, and how full it is.** Racks in a storage room, bays in a car park, lockers: units
+  in rows with aisles between them, each a grid of cells filled as far as it is full, with cells over their limit picked
+  out. Every unit keeps its place at every width: numbers where there is room, shades and whole units to press where there
+  is not, and for many units on a phone a small map with one row large below it. `picking` asks where something should go
+  and fades the cells that cannot take it; with `drag-label` the selected cell can be dragged there. `route` draws the way
+  from the door. The plan is one Tab stop and the arrow keys go across it.
 - **`u-rich-table` — a user can change column widths (`resizable-columns`, or `resizable` on a column).** Dragging a header's
   end edge changes that column only: the others keep their width and the table scrolls sideways when it no longer fits.
   Double-clicking the edge brings the first width back. On a cell of the column, `Alt` + `←`/`→` does the same from the

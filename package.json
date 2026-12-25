@@ -43,7 +43,8 @@
     "./u-record-picker": "./src/components/u-record-picker/URecordPicker.js",
     "./u-source-facts": "./src/components/u-source-facts/USourceFacts.js",
     "./u-histogram": "./src/components/u-histogram/UHistogram.js",
-    "./u-matrix": "./src/components/u-matrix/UMatrix.js"
+    "./u-matrix": "./src/components/u-matrix/UMatrix.js",
+    "./u-floor-plan": "./src/components/u-floor-plan/UFloorPlan.js"
   },
   "sideEffects": [
     "./dist/components/data-view/UDataView.js",
@@ -59,7 +60,9 @@
     "./dist/components/u-histogram/UHistogram.js",
     "./src/components/u-histogram/UHistogram.ts",
     "./dist/components/u-matrix/UMatrix.js",
+    "./dist/components/u-floor-plan/UFloorPlan.js",
     "./src/components/u-matrix/UMatrix.ts",
+    "./src/components/u-floor-plan/UFloorPlan.ts",
     "./dist/index.js",
     "./src/index.ts",
     "./dist/react.js",

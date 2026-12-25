@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import '../../src/components/data-view/UDataView';
 import '../../src/components/simple-sheet/USimpleSheet';
 import '../../src/components/u-histogram/UHistogram';
+import '../../src/components/u-floor-plan/UFloorPlan';
 import '../../src/components/u-matrix/UMatrix';
 import '../../src/components/u-rich-table/URichTable';
 
@@ -70,6 +71,15 @@ describe('no element writes an inline style attribute', () => {
     expect(find(root, '.base').style.getPropertyValue('--_n')).toBe('4');
     const parts = [...root.querySelectorAll<HTMLElement>('.part')].map((p) => p.getBoundingClientRect().height);
     expect(parts[3]).toBeGreaterThan(parts[0] * 3);
+  });
+
+  it('u-floor-plan', async () => {
+    const root = await mount('u-floor-plan', {
+      label: 'Level 2', perRow: 2, capacity: 10, door: 'Door', route: 'b', density: 'detail', aisles: ['Aisle A'],
+      units: ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id })), cell: () => ({ value: 5 }),
+    });
+    expect(violations).toEqual([]);
+    expect(find(root, '.c').style.getPropertyValue('--_f')).toBe('50%');
   });
 
   it('u-matrix', async () => {
