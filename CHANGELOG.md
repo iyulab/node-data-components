@@ -4,6 +4,11 @@
 
 ### Added
 
+- **`u-matrix` — a table whose cells are what is edited.** Who may do what, which plan has which feature: rows and columns
+  you name, and in every cell one of a few values, drawn as a shape. A cell is changed from a list of choices or with one
+  key; the arrow keys go through cells, column headers and group headings, and the table is one Tab stop. A cell can show
+  that its value is inherited, was edited and not saved, or blocks saving, and `notices` put a line across the table under
+  a row. The header and the row names stay in view; `single-below` turns a wide table into a one-column list on a phone.
 - **`u-rich-table` — a user can change column widths (`resizable-columns`, or `resizable` on a column).** Dragging a header's
   end edge changes that column only: the others keep their width and the table scrolls sideways when it no longer fits.
   Double-clicking the edge brings the first width back. On a cell of the column, `Alt` + `←`/`→` does the same from the

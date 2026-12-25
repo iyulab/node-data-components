@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import '../../src/components/data-view/UDataView';
 import '../../src/components/simple-sheet/USimpleSheet';
 import '../../src/components/u-histogram/UHistogram';
+import '../../src/components/u-matrix/UMatrix';
 import '../../src/components/u-rich-table/URichTable';
 
 /**
@@ -69,6 +70,15 @@ describe('no element writes an inline style attribute', () => {
     expect(find(root, '.base').style.getPropertyValue('--_n')).toBe('4');
     const parts = [...root.querySelectorAll<HTMLElement>('.part')].map((p) => p.getBoundingClientRect().height);
     expect(parts[3]).toBeGreaterThan(parts[0] * 3);
+  });
+
+  it('u-matrix', async () => {
+    const root = await mount('u-matrix', {
+      label: 'Permissions', choices: [{ value: 'y', label: 'Yes', glyph: 'check' }], cell: () => ({ value: 'y' }),
+      columns: ['a', 'b', 'c'].map((id) => ({ id, label: id })), rows: [{ id: 'r', label: 'Row' }],
+    });
+    expect(violations).toEqual([]);
+    expect(find(root, 'table').style.getPropertyValue('--_n')).toBe('3');
   });
 
   it('u-rich-table', async () => {

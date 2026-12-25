@@ -436,6 +436,19 @@ const FIXTURES: Record<string, Fixture | Fixture[]> = {
     },
     targets: () => inShadow(document.querySelector('u-histogram')!, '.plot'),
   },
+  'u-matrix': {
+    state: '묶음 · 열 고르기',
+    html: '<u-matrix selectable-columns label="Permissions"></u-matrix>',
+    prepare: async (host) => {
+      const m = host as HTMLElement & Record<string, unknown> & { updateComplete: Promise<unknown> };
+      m.choices = [{ value: 'y', label: 'Yes', glyph: 'check' }];
+      m.columns = ['a', 'b', 'c'].map((id) => ({ id, label: id }));
+      m.rows = ['r', 's'].map((id) => ({ id, label: id, group: 'Group' }));
+      m.cell = () => ({ value: 'y' });
+      await m.updateComplete;
+    },
+    targets: () => inShadow(document.querySelector('u-matrix')!, '[data-stop]'),
+  },
 };
 
 async function mount(html: string, settle = 0): Promise<void> {
@@ -639,7 +652,7 @@ describe('WCAG 2.2 SC 2.5.8 — 타깃 크기(최소) 게이트', () => {
       expect(
         `판정 ${Object.keys(FIXTURES).length}(${states}상태) · 미판정 ${unjudged.length}(${unjudged.join(' ')})` +
         ` · 대상아님 ${NOT_A_TARGET.size} · 인라인예외 ${INLINE_PROSE.size}`,
-      ).toBe('판정 4(6상태) · 미판정 0() · 대상아님 2 · 인라인예외 0');
+      ).toBe('판정 5(7상태) · 미판정 0() · 대상아님 2 · 인라인예외 0');
     });
 
     it('규칙 표에 «등록되지 않은» 이름이 남아 있지 않다 (표가 낡지 않게)', () => {
