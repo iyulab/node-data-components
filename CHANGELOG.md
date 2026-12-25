@@ -21,6 +21,14 @@
   dotted forecast; words are written at the end of a line, at a point and on the distance between two lines, in place of a
   legend. With `selectable`, dragging or the arrow keys pick a range of slots, and charts given the same `value` show the
   same range.
+- **`u-schedule-board` — who does what and when, and moving it.** Rows are machines or people, columns are days, bars are
+  pieces of work. A bar is dragged to another time or to a row that accepts it and stretched at its end; the keyboard grabs,
+  moves and drops the same way and says each step. Closed time is passed over, two bars at one time are hatched, and links,
+  deadlines and the present moment are drawn over the rows. Work from a list outside is dragged in with `carry()`. Narrower
+  than 400px it shows one row at a time.
+- **`@iyulab/data-components/working-time` — the arithmetic behind it.** `workingEnd`, `nextOpen`, `previousOpen`, `countOpen`
+  and `closedSpans` turn «ten hours of work from here» into where it ends when nights and Sundays do not count. No DOM, so a
+  server can use the same functions.
 - **`u-rich-table` — a user can change column widths (`resizable-columns`, or `resizable` on a column).** Dragging a header's
   end edge changes that column only: the others keep their width and the table scrolls sideways when it no longer fits.
   Double-clicking the edge brings the first width back. On a cell of the column, `Alt` + `←`/`→` does the same from the

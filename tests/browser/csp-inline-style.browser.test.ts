@@ -7,6 +7,7 @@ import '../../src/components/u-floor-plan/UFloorPlan';
 import '../../src/components/u-matrix/UMatrix';
 import '../../src/components/u-period-chart/UPeriodChart';
 import '../../src/components/u-rich-table/URichTable';
+import '../../src/components/u-schedule-board/UScheduleBoard';
 
 /**
  * A page whose policy refuses inline style attributes (`style-src 'self'`) still gets the tables, the sheet and the histogram laid out: moving values are
@@ -91,6 +92,15 @@ describe('no element writes an inline style attribute', () => {
     expect(violations).toEqual([]);
     expect(find(root, '.slot').style.getPropertyValue('--_w')).toMatch(/px$/);
     expect(find(root, '.plot').getBoundingClientRect().height).toBeGreaterThan(80);
+  });
+
+  it('u-schedule-board', async () => {
+    const root = await mount('u-schedule-board', {
+      label: 'Machines', dayLength: 10, days: [{ label: 'Mon' }, { label: 'Tue' }], rows: [{ id: 'a', label: 'A' }], now: 1, unitWidth: 10,
+      items: [{ id: 'x', row: 'a', start: 2, length: 9, label: 'X' }],
+    });
+    expect(violations).toEqual([]);
+    expect(find(root, '.bar').getBoundingClientRect().width).toBeCloseTo(88, 0);
   });
 
   it('u-matrix', async () => {

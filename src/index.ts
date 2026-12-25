@@ -8,6 +8,10 @@ export * from './components/u-floor-plan/UFloorPlan';
 export type { FloorCell, FloorCellDragEndDetail, FloorCellPickDetail, FloorCellRef, FloorCellSelectDetail, FloorDensity, FloorDensityChangeDetail, FloorPicking, FloorUnit, FloorUnitSelectDetail } from './components/u-floor-plan/types';
 export * from './components/u-period-chart/UPeriodChart';
 export type { PeriodAt, PeriodBar, PeriodBars, PeriodLane, PeriodLine, PeriodMark, PeriodPoint, PeriodRange, PeriodRangeDetail, PeriodSeries, PeriodSlot, PeriodTick, PeriodTone } from './components/u-period-chart/types';
+export * from './components/u-schedule-board/UScheduleBoard';
+export type { ScheduleDay, ScheduleItem, ScheduleItemMoveDetail, ScheduleItemPlaceDetail, ScheduleItemRefDetail, ScheduleItemSelectDetail, ScheduleLine, ScheduleLink, ScheduleMarker, ScheduleRow, ScheduleRowSelectDetail, ScheduleSpot, ScheduleView, ScheduleViewChangeDetail } from './components/u-schedule-board/types';
+/** 일하는 시간의 셈 — 쉬는 시간을 건너뛴 끝 · 빈 자리. 화면 없이도 쓴다. */
+export { closedSpans, countOpen, nextOpen, previousOpen, workingEnd, type OpenTest } from './utilities/working-time';
 export * from './components/u-matrix/UMatrix';
 export { matrixGlyph } from './components/u-matrix/glyph';
 

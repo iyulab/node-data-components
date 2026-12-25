@@ -31,7 +31,9 @@ export type DataMessageKey =
   | 'deleteRow' | 'moreActions' | 'expandRow' | 'collapseRow' | 'selectAllOnPage' | 'selectRow'
   | 'columnMenu' | 'autoFitWidth' | 'wider' | 'narrower'
   | 'pagination' | 'paginationOf' | 'actions' | 'totalCount'
-  | 'filterColumn' | 'newRowColumn' | 'rowNumber' | 'sheet' | 'needsReview' | 'groupCount';
+  | 'filterColumn' | 'newRowColumn' | 'rowNumber' | 'sheet' | 'needsReview' | 'groupCount'
+  | 'scheduleOverlaps' | 'scheduleRefused' | 'scheduleGrabbed' | 'scheduleCancelled' | 'scheduleDropped' | 'scheduleNoRow'
+  | 'scheduleFull' | 'scheduleNothing' | 'scheduleClosed' | 'scheduleProblem' | 'scheduleGroup';
 
 export const messages = Locale.namespace<DataMessageKey>('@iyulab/data-components');
 
@@ -76,6 +78,17 @@ messages.register('en', {
   filterColumn: 'Filter {col}',
   newRowColumn: 'New row: {col}',
   rowNumber: 'Row number',
+  scheduleOverlaps: 'overlaps {name}',
+  scheduleRefused: 'cannot go on {row}',
+  scheduleGrabbed: '{name} grabbed. Move it with the arrow keys, drop it with Space, give up with Escape.',
+  scheduleCancelled: 'Move cancelled',
+  scheduleDropped: 'Dropped: {place}',
+  scheduleNoRow: 'No other row takes it',
+  scheduleFull: '{percent}% full',
+  scheduleNothing: 'Nothing is planned here.',
+  scheduleClosed: 'closed',
+  scheduleProblem: 'has a problem',
+  scheduleGroup: 'Group',
 });
 
 messages.register('ko', {
@@ -119,4 +132,15 @@ messages.register('ko', {
   filterColumn: '{col} 필터',
   newRowColumn: '새 행: {col}',
   rowNumber: '행 번호',
+  scheduleOverlaps: '{name} 작업과 겹칩니다',
+  scheduleRefused: '{row}에는 놓을 수 없습니다',
+  scheduleGrabbed: '{name} 잡음. 화살표로 옮기고 Space 로 놓습니다. Esc 는 취소입니다.',
+  scheduleCancelled: '옮기기를 취소했습니다',
+  scheduleDropped: '놓음: {place}',
+  scheduleNoRow: '옮길 수 있는 다른 행이 없습니다',
+  scheduleFull: '{percent}% 참',
+  scheduleNothing: '여기에는 놓인 작업이 없습니다.',
+  scheduleClosed: '쉼',
+  scheduleProblem: '문제 있음',
+  scheduleGroup: '묶음',
 });

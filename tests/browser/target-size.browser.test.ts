@@ -458,6 +458,21 @@ const FIXTURES: Record<string, Fixture | Fixture[]> = {
     },
     targets: () => inShadow(document.querySelector('u-floor-plan')!, 'button'),
   })),
+  'u-schedule-board': [['일정판', 700], ['한 행씩', 360]].map(([state, width]) => ({
+    state: String(state),
+    // 막대의 «폭» 은 일하는 시간이라 짧은 작업은 좁다 — 같은 일을 자판 · 옆 칸 · 넓힌 보기로 한다. 여기서는 읽을 수 있는 길이의 막대를 잰다.
+    html: `<u-schedule-board label="Machines" day-length="10" unit-width="10" style="width:${width}px;height:300px"></u-schedule-board>`,
+    prepare: async (host: Element) => {
+      const b = host as HTMLElement & Record<string, unknown> & { updateComplete: Promise<unknown> };
+      b.rows = [{ id: 'a', label: 'Press A' }, { id: 'b', label: 'Press B' }];
+      b.days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((label) => ({ label }));
+      b.items = [{ id: 'x', row: 'a', start: 2, length: 6, label: 'X' }];
+      await b.updateComplete;
+      await new Promise((r) => setTimeout(r, 60));
+    },
+    // 한 행씩 볼 때 일곱 날의 칸은 폭이 화면의 1/7 이다 — 행 이름과 목록이 같은 곳으로 가는 큰 타깃이고, 칸의 24px 은 요소 시험이 잰다.
+    targets: () => inShadow(document.querySelector('u-schedule-board')!, width === 360 ? '.name, .entry' : 'button'),
+  })),
   'u-matrix': {
     state: '묶음 · 열 고르기',
     html: '<u-matrix selectable-columns label="Permissions"></u-matrix>',
@@ -674,7 +689,7 @@ describe('WCAG 2.2 SC 2.5.8 — 타깃 크기(최소) 게이트', () => {
       expect(
         `판정 ${Object.keys(FIXTURES).length}(${states}상태) · 미판정 ${unjudged.length}(${unjudged.join(' ')})` +
         ` · 대상아님 ${NOT_A_TARGET.size} · 인라인예외 ${INLINE_PROSE.size}`,
-      ).toBe('판정 7(11상태) · 미판정 0() · 대상아님 2 · 인라인예외 0');
+      ).toBe('판정 8(13상태) · 미판정 0() · 대상아님 2 · 인라인예외 0');
     });
 
     it('규칙 표에 «등록되지 않은» 이름이 남아 있지 않다 (표가 낡지 않게)', () => {
