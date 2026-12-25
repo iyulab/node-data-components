@@ -157,6 +157,9 @@ describe('u-period-chart — picking with a pointer', () => {
     const press = async (i: number, init?: PointerEventInit) => { pointer(el, 'pointerdown', i, init); pointer(el, 'pointerup', i, init); await el.updateComplete; };
     await userEvent.click(plot(el));
     expect(picked()).toHaveLength(1);
+    // Which slot is in the middle depends on how wide the words are drawn: start again from no range.
+    el.value = null;
+    await el.updateComplete;
     await press(3);
     await press(3);
     expect(picked().slice(1)).toEqual([['w3', 'w3'], null]);
