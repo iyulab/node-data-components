@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -26,12 +26,16 @@
         z-index: 100;
       }
 
+      /* The buttons scroll among themselves: the page never gets wider than the screen. */
       .tab-buttons {
         display: flex;
+        min-width: 0;
+        overflow-x: auto;
       }
 
       .tab-button {
-        padding: 1rem 2rem;
+        flex: none;
+        padding: 1rem clamp(0.75rem, 1.5vw, 2rem);
         background: none;
         border: none;
         cursor: pointer;
@@ -53,7 +57,10 @@
       }
 
       .theme-button {
+        flex: none;
+        margin-left: 0.5rem;
         padding: 0.5rem 1rem;
+        color: #333;
         background-color: #fff;
         border: 1px solid #ccc;
         border-radius: 4px;
@@ -91,18 +98,46 @@
         <button class="tab-button" data-tab="simple-sheet">
           USimpleSheet
         </button>
+        <button class="tab-button" data-tab="matrix">
+          UMatrix
+        </button>
+        <button class="tab-button" data-tab="floor-plan">
+          UFloorPlan
+        </button>
+        <button class="tab-button" data-tab="period-chart">
+          UPeriodChart
+        </button>
+        <button class="tab-button" data-tab="schedule-board">
+          UScheduleBoard
+        </button>
       </div>
       <button class="theme-button" id="theme-toggle">
         🌙 Dark Mode
       </button>
     </div>
 
-    <div id="data-view-tab" class="tab-content active">
+    <div id="data-view-tab" lang="ko" class="tab-content active">
       <preview-data-view></preview-data-view>
     </div>
 
-    <div id="simple-sheet-tab" class="tab-content">
+    <div id="simple-sheet-tab" lang="ko" class="tab-content">
       <preview-simple-sheet></preview-simple-sheet>
+    </div>
+
+    <div id="matrix-tab" class="tab-content">
+      <preview-matrix></preview-matrix>
+    </div>
+
+    <div id="floor-plan-tab" class="tab-content">
+      <preview-floor-plan></preview-floor-plan>
+    </div>
+
+    <div id="period-chart-tab" class="tab-content">
+      <preview-period-chart></preview-period-chart>
+    </div>
+
+    <div id="schedule-board-tab" class="tab-content">
+      <preview-schedule-board></preview-schedule-board>
     </div>
 
     <script type="module">
@@ -144,6 +179,10 @@
     <!-- Component Previews -->
     <script type="module" src="preview-data-view.ts"></script>
     <script type="module" src="preview-simple-sheet.ts"></script>
+    <script type="module" src="preview-matrix.ts"></script>
+    <script type="module" src="preview-floor-plan.ts"></script>
+    <script type="module" src="preview-period-chart.ts"></script>
+    <script type="module" src="preview-schedule-board.ts"></script>
 
   </body>
 </html>
