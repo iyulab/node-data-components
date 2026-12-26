@@ -39,6 +39,10 @@
 
 ### Fixed
 
+- **`u-rich-table`: the toolbar's filled buttons stay readable under the pointer in the dark theme.** They took the text
+  shade of their role as the hover background, which carries no white text there (3.5:1). They darken their own colour
+  now, and their text follows `--u-primary-txt-color` / `--u-success-txt-color`, so a theme with a light primary is
+  readable too.
 - **`u-data-view`, `u-simple-sheet`, `u-histogram` and `u-rich-table` are laid out under a strict content security policy.**
   Column widths, alignment, badge colours and bar heights were written as `style` attributes, which `style-src 'self'`
   refuses; they are set as properties now. A page needs no `'unsafe-inline'` for these elements.

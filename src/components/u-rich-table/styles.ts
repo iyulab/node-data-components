@@ -143,16 +143,13 @@ export const richTableStyles = css`
     display: inline-flex;
     align-items: center;
     min-block-size: max(24px, var(--u-target-size, 0px));
-    /* 예외 — "색 배경 위의 글자" 역할 토큰이 없다. --u-txt-color-inverse 는
-       다크에서 neutral-100(#121212) 이라 파랑/초록 버튼 위에서 읽히지 않는다.
-       버튼 배경은 두 테마 모두 유채색이므로 흰 글자가 맞다. */
-    color: white;
   }
 
-  .toolbar .btn-primary { background: var(--u-primary-color, #1976D2); }
-  .toolbar .btn-primary:hover { background: var(--u-primary-color-strong, #1565C0); }
-  .toolbar .btn-success { background: var(--u-success-color, #2E7D32); }
-  .toolbar .btn-success:hover { background: var(--u-success-color-strong, #1B5E20); }
+  /* 올렸을 때의 면은 제 색에서 한 단 어둡게 — 글자 단(-strong)은 다크에서 밝은 쪽이라 흰 글자를 받지 못한다. */
+  .toolbar .btn-primary { background: var(--u-primary-color, #1976D2); color: var(--u-primary-txt-color, #FFFFFF); }
+  .toolbar .btn-primary:hover { background: color-mix(in srgb, var(--u-primary-color, #1976D2) 88%, black); }
+  .toolbar .btn-success { background: var(--u-success-color, #2E7D32); color: var(--u-success-txt-color, #FFFFFF); }
+  .toolbar .btn-success:hover { background: color-mix(in srgb, var(--u-success-color, #2E7D32) 88%, black); }
 
   table {
     width: 100%;
