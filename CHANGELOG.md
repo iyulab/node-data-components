@@ -39,6 +39,10 @@
 
 ### Fixed
 
+- **`u-simple-sheet` prints every row that has a value.** Paper got only the rows that fitted the sheet's height on
+  screen, with nothing to say that others were left out. The sheet now runs on over as many pages as it needs, with its
+  column headers on each, and leaves out the empty rows after the last value — a sheet with no values prints whole, as a
+  blank form. One wider than the page is narrowed to it, and long values wrap.
 - **`u-rich-table`: the toolbar's filled buttons stay readable under the pointer in the dark theme.** They took the text
   shade of their role as the hover background, which carries no white text there (3.5:1). They darken their own colour
   now, and their text follows `--u-primary-txt-color` / `--u-success-txt-color`, so a theme with a light primary is

@@ -393,6 +393,65 @@ const baseStyles = css`
     cursor: default;
   }
 
+  /* 종이는 스크롤할 수 없다 — 값이 있는 마지막 행까지 펼치고, 쪽보다 넓은 표는 열 비율을 지키며 쪽 너비로 줄인다.
+     줄어든 열의 값은 말줄임 대신 줄을 바꾼다. 호스트 높이는 소비자가 정한 것(요소 선택자 · 인라인)까지 이겨야 해서
+     !important 다. 열 머리는 쪽마다 되풀이된다. */
+  @media print {
+    :host {
+      height: auto !important;
+    }
+
+    .sheet-container,
+    .sheet-scroll {
+      height: auto;
+      overflow: visible;
+    }
+
+    .sheet-container:focus-within {
+      border-color: var(--u-border-color, #E0E0E0);
+      box-shadow: none;
+    }
+
+    .sheet-table {
+      width: min(var(--_print-width), 100%) !important;
+    }
+
+    .sheet-table thead,
+    .sheet-table tr {
+      break-inside: avoid;
+    }
+
+    .corner,
+    .col-header,
+    .row-num {
+      position: static;
+    }
+
+    .col-header {
+      width: var(--_print-width) !important;
+      min-width: 0 !important;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .cell {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.35;
+    }
+
+    .cell.anchor {
+      outline: none;
+    }
+
+    .sheet-table tr[data-unprinted],
+    .resize-handle,
+    .cell-dropdown,
+    .col-menu {
+      display: none;
+    }
+  }
+
 `;
 
 /* ── 다크 보정 ──

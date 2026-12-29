@@ -317,7 +317,19 @@ export class USimpleSheet extends UElement {
 
   private _colWidthStyle(c: number): string {
     const w = this._colWidths[c] ?? USimpleSheet.DEFAULT_COL_WIDTH;
-    return `width:${w}px;min-width:${w}px;`;
+    // 종이에서는 표가 쪽 너비로 줄 수 있다 — 그때 열이 가질 몫(스타일의 @media print 가 읽는다).
+    return `width:${w}px;min-width:${w}px;--_print-width:${(w / this._tableWidth()) * 100}%;`;
+  }
+
+  /**
+   * 종이에 찍을 마지막 행 — 그 뒤의 빈 행은 화면에서 적을 자리일 뿐이다. 계산 열은 빈 행에도 값을 낼 수 있어 세지 않는다.
+   * 적은 값이 하나도 없으면 빈 양식을 찍는 것이므로 모든 행을 남긴다.
+   */
+  private _lastPrintedRow(): number {
+    for (let r = this._rowCount - 1; r >= 0; r--) {
+      if (this._data[r].some((value, c) => value !== '' && !this.columns?.[c]?.compute)) return r;
+    }
+    return this._rowCount - 1;
   }
 
   /**
@@ -368,6 +380,7 @@ export class USimpleSheet extends UElement {
   }
 
   private _renderSheet() {
+    const lastPrinted = this._lastPrintedRow();
     return html`
       <!-- 포커스는 이 그리드가 쥐고, 활성 셀은 aria-activedescendant 로 가리킨다 — 보조기기가 이동마다 셀을 읽는다
            (편집 중에는 입력이 포커스를 쥔다). 표는 구조만 주고(presentation) 행·셀 역할은 직접 단다. -->
@@ -387,7 +400,7 @@ export class USimpleSheet extends UElement {
           <table
             role="presentation"
             class="sheet-table"
-            .style=${`width:${this._tableWidth()}px`}
+            .style=${`width:${this._tableWidth()}px;--_print-width:${this._tableWidth()}px`}
             ${delegate('mousedown', this._onTableMouseDown)}
             @mouseover=${this._onTableMouseOver}
             @dblclick=${this._onTableDblClick}
@@ -415,7 +428,7 @@ export class USimpleSheet extends UElement {
             </thead>
             <tbody role="presentation">
               ${Array.from({ length: this._rowCount }, (_, r) => html`
-                <tr role="row">
+                <tr role="row" ?data-unprinted=${r > lastPrinted}>
                   <td
                     role="rowheader"
                     class="row-num ${this._isRowSelected(r) ? 'row-selected' : ''}"
