@@ -33,7 +33,9 @@ export type DataMessageKey =
   | 'pagination' | 'paginationOf' | 'actions' | 'totalCount'
   | 'filterColumn' | 'newRowColumn' | 'rowNumber' | 'sheet' | 'needsReview' | 'groupCount'
   | 'scheduleOverlaps' | 'scheduleRefused' | 'scheduleGrabbed' | 'scheduleCancelled' | 'scheduleDropped' | 'scheduleNoRow'
-  | 'scheduleFull' | 'scheduleNothing' | 'scheduleClosed' | 'scheduleProblem' | 'scheduleGroup';
+  | 'scheduleFull' | 'scheduleNothing' | 'scheduleClosed' | 'scheduleProblem' | 'scheduleGroup'
+  | 'cardFree' | 'cardHere' | 'cardFull' | 'cardHome' | 'cardLimit' | 'cardColumns' | 'cardKeep'
+  | 'cardGrabbed' | 'cardOver' | 'cardDropped' | 'cardCancelled';
 
 export const messages = Locale.namespace<DataMessageKey>('@iyulab/data-components');
 
@@ -89,6 +91,17 @@ messages.register('en', {
   scheduleClosed: 'closed',
   scheduleProblem: 'has a problem',
   scheduleGroup: 'Group',
+  cardFree: 'Free',
+  cardHere: 'Put it here',
+  cardFull: 'No room',
+  cardHome: 'where it was',
+  cardLimit: 'Limit {count}',
+  cardColumns: 'Columns',
+  cardKeep: 'Leave it as it was',
+  cardGrabbed: '{name} grabbed. Pick a column with the left and right arrows, drop it with Space, give up with Escape.',
+  cardOver: '{column}. {place}',
+  cardDropped: 'Dropped on {column}',
+  cardCancelled: 'Move cancelled',
 });
 
 messages.register('ko', {
@@ -143,4 +156,15 @@ messages.register('ko', {
   scheduleClosed: '쉼',
   scheduleProblem: '문제 있음',
   scheduleGroup: '묶음',
+  cardFree: '빈 자리',
+  cardHere: '여기에 놓기',
+  cardFull: '자리가 없습니다',
+  cardHome: '제자리',
+  cardLimit: '한도 {count}',
+  cardColumns: '칸',
+  cardKeep: '그만두기',
+  cardGrabbed: '{name} 집음. 좌우 화살표로 칸을 고르고 Space 로 놓습니다. Esc 는 취소입니다.',
+  cardOver: '{column} 위. {place}',
+  cardDropped: '{column}에 놓음',
+  cardCancelled: '옮기기를 취소했습니다',
 });

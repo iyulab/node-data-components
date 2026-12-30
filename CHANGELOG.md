@@ -4,6 +4,12 @@
 
 ### Added
 
+- **`u-card-board` — cards in columns, handed from one step to the next.** A card is dragged to another column, or grabbed
+  with Space and carried with the arrow keys, with every column announced. A column's `limit` is drawn as places: the room
+  that is left stands empty, and cards over it stand under a line. The board holds no work: `card-move` says what was asked
+  and the app gives `cards` again. It can ask first, in the column itself (`question`), answered with a press or a number.
+  Cards show what the app draws, carry one `action`, and keep focus when they change columns. Narrower than 600px one column
+  shows at a time, with a bar to go to the others.
 - **`u-matrix` — cells the app draws and opens.** A cell takes `content` (a string or a template, with `name` for a screen
   reader) in place of a choice's shape, and `cell-action="open"` fires `cell-open { row, column }` for a press, Enter and
   Space instead of opening the choices: people by days, with the details of a day beside the table. `stylesheets` styles the

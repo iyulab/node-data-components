@@ -473,6 +473,20 @@ const FIXTURES: Record<string, Fixture | Fixture[]> = {
     // 한 행씩 볼 때 일곱 날의 칸은 폭이 화면의 1/7 이다 — 행 이름과 목록이 같은 곳으로 가는 큰 타깃이고, 칸의 24px 은 요소 시험이 잰다.
     targets: () => inShadow(document.querySelector('u-schedule-board')!, width === 360 ? '.name, .entry' : 'button'),
   })),
+  'u-card-board': [['칸 나란히', 900], ['한 칸씩', 390]].map(([state, width]) => ({
+    state: String(state),
+    html: `<u-card-board label="Work" style="width:${width}px;height:360px"></u-card-board>`,
+    prepare: async (host: Element) => {
+      const b = host as HTMLElement & Record<string, unknown> & { updateComplete: Promise<unknown> };
+      b.columns = [{ id: 'a', label: 'A', limit: 2 }, { id: 'b', label: 'B', compact: true }];
+      b.cards = [{ id: 'x', column: 'a', label: 'X', action: { label: 'X to B', content: '>' } }, { id: 'y', column: 'b', label: 'Y' }];
+      b.question = { column: 'b', title: 'Sure?', choices: [{ id: 'yes', label: 'Yes' }] };
+      await b.updateComplete;
+      await new Promise((r) => setTimeout(r, 60));
+    },
+    // 카드를 덮는 단추의 가운데 아래는 동작 단추가 위에 선다 — 카드는 88px 이고 남는 자리가 훨씬 크다. 동작이 없는 카드로 잰다.
+    targets: () => inShadow(document.querySelector('u-card-board')!, '.action, .choice, .tab, [data-card=y]'),
+  })),
   'u-matrix': {
     state: '묶음 · 열 고르기',
     html: '<u-matrix selectable-columns label="Permissions"></u-matrix>',
@@ -689,7 +703,7 @@ describe('WCAG 2.2 SC 2.5.8 — 타깃 크기(최소) 게이트', () => {
       expect(
         `판정 ${Object.keys(FIXTURES).length}(${states}상태) · 미판정 ${unjudged.length}(${unjudged.join(' ')})` +
         ` · 대상아님 ${NOT_A_TARGET.size} · 인라인예외 ${INLINE_PROSE.size}`,
-      ).toBe('판정 8(13상태) · 미판정 0() · 대상아님 2 · 인라인예외 0');
+      ).toBe('판정 9(15상태) · 미판정 0() · 대상아님 2 · 인라인예외 0');
     });
 
     it('규칙 표에 «등록되지 않은» 이름이 남아 있지 않다 (표가 낡지 않게)', () => {

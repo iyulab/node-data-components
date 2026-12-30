@@ -7,6 +7,7 @@ import '../../src/components/u-floor-plan/UFloorPlan';
 import '../../src/components/u-matrix/UMatrix';
 import '../../src/components/u-period-chart/UPeriodChart';
 import '../../src/components/u-rich-table/URichTable';
+import '../../src/components/u-card-board/UCardBoard';
 import '../../src/components/u-schedule-board/UScheduleBoard';
 
 /**
@@ -92,6 +93,12 @@ describe('no element writes an inline style attribute', () => {
     expect(violations).toEqual([]);
     expect(find(root, '.slot').style.getPropertyValue('--_w')).toMatch(/px$/);
     expect(find(root, '.plot').getBoundingClientRect().height).toBeGreaterThan(80);
+  });
+
+  it('u-card-board', async () => {
+    const root = await mount('u-card-board', { label: 'Work', columns: [{ id: 'a', label: 'A', limit: 2 }], cards: [{ id: 'x', column: 'a', label: 'X' }] });
+    expect(violations).toEqual([]);
+    expect(find(root, '.card').getBoundingClientRect().height).toBe(88);
   });
 
   it('u-schedule-board', async () => {
