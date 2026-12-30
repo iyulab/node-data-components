@@ -312,6 +312,7 @@ export class UCardBoard extends UElement {
   }
   /** Moves focus to the card Tab would reach. */
   override focus(options?: FocusOptions): void {
+    super.focus(options); // Finishes a pending render — the element may have been added a moment ago.
     this.at(this.reached)?.focus(options);
   }
 

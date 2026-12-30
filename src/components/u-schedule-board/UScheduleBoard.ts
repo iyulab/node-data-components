@@ -328,6 +328,7 @@ export class UScheduleBoard extends UElement {
   }
   /** Moves focus to the bar Tab would reach. */
   override focus(options?: FocusOptions): void {
+    super.focus(options); // Finishes a pending render — the element may have been added a moment ago.
     if (this.current) this.bar(this.current)?.focus(options);
   }
 

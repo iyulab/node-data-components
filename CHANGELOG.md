@@ -23,6 +23,11 @@
   table and in cards. It used to leave an empty row.
 - `u-matrix` — `MatrixCell.value` is optional in the type, for a cell that only has `content`.
 
+### Fixed
+
+- **`focus()` works on an element that was just added**, as it does on a native one (`u-matrix`, `u-card-board`, `u-floor-plan`, `u-schedule-board`). It waited for nothing and did nothing,
+  without an error, until the first render had made the control inside. Needs `@iyulab/components` of the same release.
+
 ### Documentation
 
 - The agent skill says to load the token sheet (`@iyulab/components/styles/tokens.css`) or to call `Theme.init()`.

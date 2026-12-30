@@ -235,6 +235,7 @@ export class UFloorPlan extends UElement {
 
   /** Moves focus to the place Tab would reach. */
   override focus(options?: FocusOptions): void {
+    super.focus(options); // Finishes a pending render — the element may have been added a moment ago.
     this.stopElement(this.current)?.focus(options);
   }
 
