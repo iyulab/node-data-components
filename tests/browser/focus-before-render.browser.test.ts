@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { UElement } from '@iyulab/components/base';
 import '../../src/components/u-card-board/UCardBoard';
 import '../../src/components/u-matrix/UMatrix';
 import '../../src/components/u-floor-plan/UFloorPlan';
@@ -9,6 +10,8 @@ import { units } from './floor-plan-mount';
 import { ITEMS } from './schedule-board-mount';
 
 /** `focus()` on an element added a line ago reaches the control inside it, as on a native element. */
+/** The base class that finishes the pending render came after components 4.2.0. TODO: drop the condition once the range starts above it. */
+const waits = !('renderForFocus' in UElement.prototype);
 const now = () => new Promise((r) => setTimeout(r, 60));
 afterEach(() => { document.body.replaceChildren(); });
 
@@ -16,7 +19,7 @@ const SCHEDULE = {
   label: 'Machines', dayLength: 10, rows: ['a', 'b', 'c'].map((id) => ({ id, label: id })), days: ['Mon', 'Tue', 'Wed'].map((label) => ({ label })), items: ITEMS,
 };
 
-describe('focus() before the first render', () => {
+describe.skipIf(waits)('focus() before the first render', () => {
   const cases: [string, Record<string, unknown>][] = [
     ['u-card-board', { label: 'Workshop', columns: COLUMNS, cards: CARDS }],
     ['u-matrix', { label: 'Permissions', columns: matrix.COLUMNS, rows: matrix.ROWS, choices: matrix.CHOICES, cell: () => ({ value: 'yes' }) }],
