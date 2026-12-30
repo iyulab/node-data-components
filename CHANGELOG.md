@@ -17,6 +17,10 @@
   table and in cards. It used to leave an empty row.
 - `u-matrix` — `MatrixCell.value` is optional in the type, for a cell that only has `content`.
 
+### Documentation
+
+- The agent skill says to load the token sheet (`@iyulab/components/styles/tokens.css`) or to call `Theme.init()`.
+
 ## [0.66.0] - 2026-12-30
 
 ### Added

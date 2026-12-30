@@ -39,9 +39,11 @@ component owns the grid).
 
 ## Importing
 
-Import the barrel to register every element:
+Import the barrel to register every element, and the token sheet once in the app (or call `Theme.init()` from
+`@iyulab/components/utilities/theme`) — colours, borders and type come from it:
 
 ```ts
+import '@iyulab/components/styles/tokens.css';
 import '@iyulab/data-components';
 ```
 
