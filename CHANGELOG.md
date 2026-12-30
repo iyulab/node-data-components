@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **`u-matrix` — cells the app draws and opens.** A cell takes `content` (a string or a template, with `name` for a screen
+  reader) in place of a choice's shape, and `cell-action="open"` fires `cell-open { row, column }` for a press, Enter and
+  Space instead of opening the choices: people by days, with the details of a day beside the table. `stylesheets` styles the
+  markup in a cell.
+- `u-matrix` — a column takes a `width` of its own, `shaded` (a day off) and `now` (today); a cell or a row takes `faded`,
+  for what does not match a filter.
+
+### Changed
+
+- `u-rich-table` — a group whose `groupRenderer` returns nothing (`nothing`, `null`, `undefined`, `''`) has no heading, in the
+  table and in cards. It used to leave an empty row.
+- `u-matrix` — `MatrixCell.value` is optional in the type, for a cell that only has `content`.
+
 ## [0.66.0] - 2026-12-30
 
 ### Added

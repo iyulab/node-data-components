@@ -57,9 +57,11 @@ children inherit). Give `cell` a new function when the values changed — in a L
 | `mark: 'blocked'` | A red outline and fill | An edit that cannot be saved as it is |
 | `mark: 'conflict'` | An amber outline and fill | It changed elsewhere meanwhile |
 | `was` | A small shape in the corner, when it differs from `value` | The value before the edit |
+| `content` | What the app draws, in place of the shape | A summary of a few facts — see «Cells the app draws and opens» |
+| `faded` | Fainter; in full under the pointer or focus | It does not match the reader's filter. A row takes `faded` too |
 | `note` | — | More words for the accessible name: «inherited from Guest», «in draft, was Denied» |
 
-A cell is named `"<column>, <row>: <value>, <note>"`. The marks are drawn, not spoken — say in `note` what they mean.
+A cell is named `"<column>, <row>: <value>, <note>"` (`name`, or a string `content`, in place of the value). The marks are drawn, not spoken — say in `note` what they mean.
 
 **Choices only some cells have** come from `moreChoices` and stand after `choices`:
 
@@ -75,13 +77,43 @@ el.moreChoices = (row, column) => column.id === 'clerk'
 |-----|--------------|
 | Arrow keys | Move between cells, group headings and (with `selectable-columns`) column headers. A heading keeps the column |
 | `Home` `End` | The ends of the row; with `Ctrl` or `Cmd`, the first and last row |
-| `Enter` · `Space` | Opens the choices of a cell, folds a group, selects a column |
+| `Enter` · `Space` | Opens the choices of a cell (or fires `cell-open`), folds a group, selects a column |
 | A choice's `key` | Sets the cell without opening the choices. The value already there does nothing |
 | `Escape` | Closes the choices. Focus goes back to the cell |
 
 **Groups.** Rows with the same `group` stand under one heading with their count, which folds them. `collapsed` holds the
 folded names. When the reader filters, give the matching `rows` and an empty `collapsed`, so that nothing found stays
 hidden. `groupNote` adds words to a heading («4 in draft»).
+
+**Cells the app draws and opens.** People by days, bays by hours: a cell sums up a few facts, and pressing it opens the
+app's own panel. Give `content`, and set `cell-action="open"`:
+
+```ts
+import { html } from 'lit';
+
+const board = document.querySelector('u-matrix')!;
+board.cellAction = 'open';
+board.columns = [
+  { id: '2026-12-04', label: '4', notes: ['Fri'], now: true },
+  { id: '2026-12-05', label: '5', notes: ['Sat'], width: '44px', shaded: true },
+];
+board.rows = [{ id: 'kim', label: 'Kim' }, { id: 'lee', label: 'Lee', faded: true }];
+board.cell = (row, column) => row.id === 'kim' && column.id === '2026-12-04'
+  ? { content: html`<span>09:02</span><br><b class="late">18:40</b>`, name: 'in 09:02, out 18:40', note: 'over hours' }
+  : {};
+
+board.addEventListener('cell-open', ({ detail }) => {
+  // open your panel for detail.row and detail.column; when it closes:
+  void board.focusCell(detail.row, detail.column);
+});
+```
+
+- `content` is a string (line breaks are kept) or a Lit template. The cell is a button, so put no controls in it. A template
+  needs `name`, the words a screen reader says.
+- A template is drawn in the shadow root: the page's CSS does not reach it. Hand `stylesheets` the sheets it needs.
+- With `cell-action="open"` a press, `Enter` and `Space` fire `cell-open` — in a `readonly` table too. `choices` and their
+  keys are not used. Without it a cell with `content` opens its choices as before.
+- A column takes a `width` of its own, `shaded` (a day off) and `now` (today).
 
 **A line under a row.** `notices` puts a line across the table and its content is a slot, so it can carry a button:
 
@@ -127,11 +159,13 @@ place of the element).
 |----------|------|---------|---------|-------------|
 | `label` | `string` | — | — | Accessible name of the table |
 | `corner` | `string` | `''` | — | What stands over the row names |
-| `columns` | `MatrixColumn[]` | `[]` | — | `{ id, label, notes? }` — `notes` are lines under the name (property only) |
-| `rows` | `MatrixRow[]` | `[]` | — | `{ id, label, hint?, group? }` (property only) |
+| `columns` | `MatrixColumn[]` | `[]` | — | `{ id, label, notes?, width?, shaded?, now? }` — `notes` are lines under the name, `width` a CSS length (property only) |
+| `rows` | `MatrixRow[]` | `[]` | — | `{ id, label, hint?, group?, faded? }` (property only) |
 | `choices` | `MatrixChoice[]` | `[]` | — | `{ value, label, glyph, hint?, key? }` — `glyph` is `'check'`, `'half'`, `'dash'` or `'ring'`; `key` may be a list, the first is shown (property only) |
 | `moreChoices` | `(row, column) => MatrixChoice[]` | — | — | Choices only some cells have (property only) |
 | `cell` | `(row, column) => MatrixCell` | — | — | What a cell shows (property only) |
+| `cellAction` | `'choices' \| 'open'` | `'choices'` | — | What pressing a cell does: opens its choices, or fires `cell-open` (attribute `cell-action`) |
+| `stylesheets` | `CSSStyleSheet[]` | `[]` | — | Constructable sheets adopted into the shadow root, for the markup in `content` (property only) |
 | `notices` | `MatrixNotice[]` | `[]` | — | `{ id, row, tone? }` — lines across the table; `tone` is `'neutral'`, `'warning'` or `'danger'` (property only) |
 | `endColumn` | `MatrixEndColumn` | — | — | `{ label, text(row) }` — a last column of words; `text` returns a string or `{ text, muted }` (property only) |
 | `groupNote` | `(group, rows) => string` | — | — | Words beside a group's count (property only) |
@@ -152,6 +186,7 @@ place of the element).
 | Event | Detail | Description |
 |-------|--------|-------------|
 | `cell-change` | `{ row, column, value }` | A choice was picked for a cell |
+| `cell-open` | `{ row, column }` | A cell was pressed, with `cell-action="open"` |
 | `column-select` | `{ column }` | A column header was pressed; `selectedColumn` already holds it |
 | `group-toggle` | `{ group, open }` | A group was folded or unfolded; `collapsed` already holds it |
 

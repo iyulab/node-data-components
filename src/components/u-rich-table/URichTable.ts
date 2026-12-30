@@ -260,9 +260,10 @@ export class URichTable extends LitElement {
   @property({ attribute: 'group-order' }) groupOrder: 'first' | 'value' = 'first';
   /**
    * Draws a group heading's content in place of the default (the value and the row count) — for a subtotal, use
-   * `group.rows`. The heading spans the row and is not a cell the keyboard stops on.
+   * `group.rows`. The heading spans the row and is not a cell the keyboard stops on. A group it returns nothing for
+   * (`nothing`, `null`, `undefined`, `''`) has no heading: its rows follow the ones before.
    */
-  @property({ attribute: false }) groupRenderer?: (group: RichTableGroup) => TemplateResult | HTMLElement | string;
+  @property({ attribute: false }) groupRenderer?: (group: RichTableGroup) => TemplateResult | HTMLElement | string | typeof nothing | null | undefined;
   /** 묶음이 시작하는 줄(`_view` 의 번호) → 그 묶음. 묶지 않으면 비어 있다. */
   private _groupStarts = new Map<number, RichTableGroup>();
 
@@ -460,9 +461,9 @@ export class URichTable extends LitElement {
     return this._view.slice(i, end);
   }
 
-  /** 묶음 머리의 내용 — `groupRenderer`, 없으면 값과 건수. 값은 열의 보기(선택지 라벨 · 수의 자릿점)로, `render` 는 줄의 칸을 그리므로 묻지 않는다. */
-  private _groupContent(group: RichTableGroup): TemplateResult | HTMLElement | string {
-    if (this.groupRenderer) return this.groupRenderer(group);
+  /** 묶음 머리의 내용(빈 결과는 `nothing` — 머리 줄을 그리지 않는다) — `groupRenderer`, 없으면 값과 건수. 값은 열의 보기(선택지 라벨 · 수의 자릿점)로, `render` 는 줄의 칸을 그리므로 묻지 않는다. */
+  private _groupContent(group: RichTableGroup): TemplateResult | HTMLElement | string | typeof nothing {
+    if (this.groupRenderer) return this.groupRenderer(group) || nothing;
     const col = this.columns.find(c => c.key === group.key);
     const value = group.value;
     const text = value === undefined || value === null || value === '' ? '—'
@@ -476,7 +477,9 @@ export class URichTable extends LitElement {
   private _renderGroupRow(rowIdx: number): TemplateResult | typeof nothing {
     const group = this._groupStarts.get(rowIdx);
     if (!group) return nothing;
-    return html`<tr class="group-row" part="group-row"><th class="group-cell" scope="rowgroup" colspan=${this._colSpan()}>${this._groupContent(group)}</th></tr>`;
+    const heading = this._groupContent(group);
+    if (heading === nothing) return nothing;
+    return html`<tr class="group-row" part="group-row"><th class="group-cell" scope="rowgroup" colspan=${this._colSpan()}>${heading}</th></tr>`;
   }
 
   /**
@@ -1307,7 +1310,8 @@ export class URichTable extends LitElement {
         const isExpanded = this.expandedIds.has(rowId);
         const custom = this.renderCard?.(row, rowIdx);
         const group = this._groupStarts.get(rowIdx);
-        return html`${group ? html`<li class="group-heading" part="group-heading">${this._groupContent(group)}</li>` : nothing}<li class="card ${isSelected ? 'selected' : ''}" part="card" tabindex="0"
+        const heading = group ? this._groupContent(group) : nothing;
+        return html`${heading === nothing ? nothing : html`<li class="group-heading" part="group-heading">${heading}</li>`}<li class="card ${isSelected ? 'selected' : ''}" part="card" tabindex="0"
             data-row-key=${ifDefined(rowKeyOf(row, this.rowKey))}
             ${dataAttributes(this._rowAttributesOf(row))}
             ${delegate<MouseEvent>('click', (e, card) => this._onCardClick(e, rowIdx, card))}

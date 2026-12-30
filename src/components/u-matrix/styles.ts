@@ -39,7 +39,7 @@ export const styles = css`
 
   table {
     inline-size: 100%;
-    min-inline-size: calc(var(--matrix-head-width, 220px) + var(--_n) * var(--matrix-column-min-width, 92px));
+    min-inline-size: calc(var(--matrix-head-width, 220px) + var(--_n) * var(--matrix-column-min-width, 92px) + var(--_own, 0px));
     border-collapse: separate;
     border-spacing: 0;
     table-layout: fixed;
@@ -124,6 +124,13 @@ export const styles = css`
     line-height: 14px;
     font-weight: 400;
     color: var(--u-txt-color-weak, #616161);
+  }
+  [data-shaded] {
+    background: var(--u-bg-color-raised, #FAFAFA);
+  }
+  thead [data-now] {
+    color: var(--u-primary-color-strong, #1565C0);
+    border-block-end: 2px solid var(--u-primary-color, #1976D2);
   }
   [data-current] {
     background: var(--_current);
@@ -214,6 +221,30 @@ export const styles = css`
   .cell[data-inherited] {
     color: var(--u-txt-color-weaker, #757575);
     font-weight: 500;
+  }
+  /* What the app draws: as many lines as it has, each cut to the column's width by wrapping. */
+  .content {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding-block: 4px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  .content[data-text] {
+    white-space: pre-line;
+  }
+  .rowhead[data-faded] {
+    color: var(--u-txt-color-weaker, #757575);
+  }
+  .rowhead[data-faded] small {
+    color: inherit;
+  }
+  /* Text in the table's own colour stays readable (5:1) at this strength. */
+  .cell[data-faded] {
+    opacity: 0.65;
+  }
+  .cell[data-faded]:is(:hover, :focus-visible) {
+    opacity: 1;
   }
   .glyph {
     position: relative;
@@ -443,6 +474,9 @@ export const styles = css`
     }
     thead [data-current] {
       border-block-start: 3px solid Highlight;
+    }
+    thead [data-now] {
+      border-block-end: 3px solid Highlight;
     }
     .choices button[aria-checked='true'] {
       outline: 2px solid Highlight;

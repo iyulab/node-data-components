@@ -5,9 +5,10 @@ import { repeat } from 'lit/directives/repeat.js';
 
 import '@iyulab/components/popover';
 import { UElement } from '@iyulab/components/base';
+import { enumeratedValues } from '@iyulab/components/utilities/enumerated';
 import type { UPopover } from '@iyulab/components/popover';
 import type {
-  MatrixCell, MatrixCellChangeDetail, MatrixChoice, MatrixColumn, MatrixColumnSelectDetail, MatrixEndColumn,
+  MatrixCell, MatrixCellChangeDetail, MatrixCellOpenDetail, MatrixChoice, MatrixColumn, MatrixColumnSelectDetail, MatrixEndColumn,
   MatrixGroupToggleDetail, MatrixNotice, MatrixRow,
 } from './types.js';
 import { matrixGlyph } from './glyph.js';
@@ -16,6 +17,7 @@ import { styles } from './styles.js';
 /** The events `<u-matrix>` fires, by name. */
 export interface MatrixEventMap {
   'cell-change': CustomEvent<MatrixCellChangeDetail>;
+  'cell-open': CustomEvent<MatrixCellOpenDetail>;
   'column-select': CustomEvent<MatrixColumnSelectDetail>;
   'group-toggle': CustomEvent<MatrixGroupToggleDetail>;
 }
@@ -41,12 +43,17 @@ const keyOf = (kind: string, ...ids: string[]) => JSON.stringify([kind, ...ids])
  * is saved later, a cell that blocks saving — the app works those out and the cell shows them (`inherited`, `mark`,
  * `was`, `note`).
  *
+ * A cell can also hold what the app draws (`content`) and open the app's own panel (`cell-action="open"`): people by
+ * days, bays by hours, where a cell sums up a few facts and the rest stands beside the table.
+ *
  * The table is one Tab stop. Arrow keys move between cells, column headers and group headings; Home and End go to the
  * ends of a row, with Ctrl (or Cmd) to the first and last row. Enter or Space opens the choices of a cell, and a
  * choice's own key sets it without opening them.
  *
  * @fires cell-change - A choice was picked for a cell, from its list or by its key. The element shows nothing new until
  *   `cell` says so.
+ * @fires cell-open - A cell was pressed, by pointer, Enter or Space (with `cell-action="open"`). `focusCell` brings focus
+ *   back to it once the app's panel is closed.
  * @fires column-select - A column header was pressed (with `selectable-columns`). `selectedColumn` already holds it.
  * @fires group-toggle - A group was folded or unfolded. `collapsed` already holds it.
  *
@@ -75,6 +82,7 @@ const keyOf = (kind: string, ...ids: string[]) => JSON.stringify([kind, ...ids])
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- typed event listeners (the DOM's own `HTMLMediaElementEventMap` pattern): the interface below adds overloads, no members
 export class UMatrix extends UElement {
   static styles = [super.styles, styles];
+  static enumerated = { cellAction: enumeratedValues<UMatrix['cellAction']>()(['choices', 'open']) };
 
   /** Accessible name of the table. */
   @property({ type: String }) label?: string;
@@ -90,6 +98,16 @@ export class UMatrix extends UElement {
   @property({ attribute: false }) moreChoices?: (row: MatrixRow, column: MatrixColumn) => MatrixChoice[];
   /** What a cell shows. Give a new function when the values changed. */
   @property({ attribute: false }) cell?: (row: MatrixRow, column: MatrixColumn) => MatrixCell;
+  /**
+   * What pressing a cell does: `choices` opens the list of choices; `open` fires `cell-open` and leaves the rest to the
+   * app — the choices and their keys are not used, and `readonly` does not stop it.
+   */
+  @property({ type: String, attribute: 'cell-action' }) cellAction: 'choices' | 'open' = 'choices';
+  /**
+   * Constructable stylesheets adopted into the shadow root, in addition to the table's own styles — for the markup in a
+   * cell's `content`. Same name and meaning as `u-rich-table`'s `stylesheets`.
+   */
+  @property({ attribute: false }) stylesheets: CSSStyleSheet[] = [];
   /** Lines across the table, each under a row. */
   @property({ attribute: false }) notices: MatrixNotice[] = [];
   /** A last column of words about each row. */
@@ -121,6 +139,7 @@ export class UMatrix extends UElement {
   @query('.base') private base!: HTMLElement;
   @query('u-popover') private panel!: UPopover;
 
+  private ownSheets: CSSStyleSheet[] = [];
   private resize?: ResizeObserver;
   /** The cell that was just changed: its new name is said once the app has given it. */
   private changed: { row: string; column: string } | null = null;
@@ -158,7 +177,7 @@ export class UMatrix extends UElement {
       const cell = stops.find((s) => s.key.startsWith(`["${CELL}"`)) ?? stops[0];
       this.current = cell?.key ?? null;
     }
-    if (this.open && !this.find(this.open)) this.open = null;
+    if (this.open && (this.cellAction === 'open' || !this.find(this.open))) this.open = null;
     if (this.changed && changed.has('cell')) {
       const at = this.find(this.changed);
       if (at) this.said = this.nameOf(at.row, at.column);
@@ -166,7 +185,13 @@ export class UMatrix extends UElement {
     }
   }
 
-  protected updated(): void {
+  protected firstUpdated(): void {
+    this.ownSheets = [...((this.renderRoot as ShadowRoot).adoptedStyleSheets ?? [])];
+  }
+
+  protected updated(changed: PropertyValues<this>): void {
+    const root = this.renderRoot as ShadowRoot;
+    if (changed.has('stylesheets') && root.adoptedStyleSheets) root.adoptedStyleSheets = [...this.ownSheets, ...this.stylesheets];
     this.measure();
   }
 
@@ -252,8 +277,10 @@ export class UMatrix extends UElement {
   }
 
   private nameOf(row: MatrixRow, column: MatrixColumn, cell = this.cell?.(row, column)): string {
-    const value = this.choices.find((c) => c.value === cell?.value)?.label ?? cell?.value ?? '';
-    return `${column.label}, ${row.label}: ${value}${cell?.note ? `, ${cell.note}` : ''}`;
+    const value = cell?.name ?? (typeof cell?.content === 'string' ? cell.content : undefined)
+      ?? this.choices.find((c) => c.value === cell?.value)?.label ?? cell?.value;
+    const said = [value, cell?.note].filter(Boolean).join(', ');
+    return `${column.label}, ${row.label}${said ? `: ${said}` : ''}`;
   }
 
   private set(at: { row: string; column: string }, value: string): void {
@@ -306,7 +333,7 @@ export class UMatrix extends UElement {
       void this.go(to.key);
       return;
     }
-    if (jump || this.readonly || target.dataset.row === undefined) return;
+    if (jump || this.readonly || this.cellAction === 'open' || target.dataset.row === undefined) return;
     const at = { row: target.dataset.row, column: target.dataset.column! }, found = this.find(at);
     const choice = found && this.keyed(this.choicesOf(found.row, found.column), e.key);
     if (!choice) return;
@@ -326,6 +353,13 @@ export class UMatrix extends UElement {
   };
 
   // ── the list of choices ──
+  private press(row: string, column: string): void {
+    if (this.cellAction === 'open') {
+      this.current = keyOf(CELL, row, column);
+      this.fire<MatrixCellOpenDetail>('cell-open', { detail: { row, column } });
+    } else void this.openChoices(row, column);
+  }
+
   private async openChoices(row: string, column: string): Promise<void> {
     if (this.readonly) return;
     if (this.open?.row === row && this.open.column === column) {
@@ -407,18 +441,21 @@ export class UMatrix extends UElement {
     const was = cell?.was !== undefined && cell.was !== cell.value ? this.choices.find((c) => c.value === cell.was) : undefined;
     const key = keyOf(CELL, row.id, column.id);
     const current = !this.single && column.id === this.selectedColumn;
-    return html`<td ?data-current=${current}><button type="button" class="cell" part="cell"
+    const choosing = this.cellAction !== 'open', fixed = choosing && this.readonly;
+    const content = cell?.content;
+    return html`<td ?data-current=${current} ?data-shaded=${!!column.shaded} ?data-now=${!!column.now}><button type="button" class="cell" part="cell"
       data-stop=${key} data-row=${row.id} data-column=${column.id}
       tabindex=${this.current === key ? 0 : -1}
       aria-label=${this.nameOf(row, column, cell)}
-      aria-haspopup=${this.readonly ? nothing : 'menu'}
-      aria-expanded=${this.readonly ? nothing : String(this.open?.row === row.id && this.open.column === column.id)}
-      aria-disabled=${this.readonly ? 'true' : nothing}
-      ?data-readonly=${this.readonly}
+      aria-haspopup=${choosing && !fixed ? 'menu' : nothing}
+      aria-expanded=${!choosing || fixed ? nothing : String(this.open?.row === row.id && this.open.column === column.id)}
+      aria-disabled=${fixed ? 'true' : nothing}
+      ?data-readonly=${fixed}
+      ?data-faded=${!!(cell?.faded || row.faded)}
       ?data-inherited=${!!cell?.inherited}
       data-mark=${ifDefined(cell?.mark)}
-      @click=${() => this.openChoices(row.id, column.id)}
-    >${was ? html`<span class="was">${matrixGlyph(was.glyph, 10)}</span>` : nothing}${drawn ? html`<span class="glyph">${matrixGlyph(drawn.glyph)}</span>` : nothing}${words ? html`<span class="word">${drawn?.label ?? cell?.value}</span>` : nothing}</button></td>`;
+      @click=${() => this.press(row.id, column.id)}
+    >${was ? html`<span class="was">${matrixGlyph(was.glyph, 10)}</span>` : nothing}${content !== undefined ? html`<span class="content" ?data-text=${typeof content === 'string'}>${content}</span>` : nothing}${drawn && content === undefined ? html`<span class="glyph">${matrixGlyph(drawn.glyph)}</span>` : nothing}${words && content === undefined ? html`<span class="word">${drawn?.label ?? cell?.value}</span>` : nothing}</button></td>`;
   }
 
   private renderRow(row: MatrixRow, columns: MatrixColumn[], span: number, words: boolean) {
@@ -426,7 +463,7 @@ export class UMatrix extends UElement {
     const said = typeof end === 'string' ? { text: end, muted: false } : end;
     return html`
       <tr>
-        <th class="rowhead" part="row-header" scope="row">${row.label}${row.hint ? html`<small>${row.hint}</small>` : nothing}</th>
+        <th class="rowhead" ?data-faded=${!!row.faded} part="row-header" scope="row">${row.label}${row.hint ? html`<small>${row.hint}</small>` : nothing}</th>
         ${columns.map((c) => this.renderCell(row, c, words))}
         ${said ? html`<td class="end" ?data-muted=${!!said.muted}>${said.text}</td>` : nothing}
       </tr>
@@ -445,7 +482,8 @@ export class UMatrix extends UElement {
   private renderColumnHeader(column: MatrixColumn) {
     const key = keyOf(HEAD, column.id), current = column.id === this.selectedColumn;
     const body = html`${column.label}${column.notes?.map((n) => html`<small>${n}</small>`)}`;
-    return html`<th scope="col" ?data-current=${current}>${this.selectableColumns
+    return html`<th scope="col" ?data-current=${current} ?data-shaded=${!!column.shaded} ?data-now=${!!column.now}
+      aria-current=${column.now ? 'true' : nothing}>${this.selectableColumns
       ? html`<button type="button" class="colhead" part="column-header" data-stop=${key}
           tabindex=${this.current === key ? 0 : -1} aria-pressed=${String(column.id === this.selectedColumn)}
           @click=${() => this.selectColumn(column.id)}>${body}</button>`
@@ -475,12 +513,15 @@ export class UMatrix extends UElement {
     const words = columns.length <= 2 && (single || columns.length === 1 || !this.narrow);
     const end = this.endColumn && !this.tight ? this.endColumn : undefined;
     const span = columns.length + 1 + (end ? 1 : 0);
+    // Widths of their own hold where columns stand beside each other with room to scroll; a list and a tight pair have none.
+    const widths = columns.map((c) => (single || this.tight ? undefined : c.width));
+    const own = widths.filter((w) => w !== undefined);
     return html`
       <div class="base" part="base">
-        <table part="table" role="grid" aria-label=${ifDefined(this.label)} aria-readonly=${this.readonly ? 'true' : nothing}
-          ?data-words=${words} ?data-single=${single} ?data-tight=${this.tight} .style=${`--_n: ${columns.length}`}
+        <table part="table" role="grid" aria-label=${ifDefined(this.label)} aria-readonly=${this.readonly || this.cellAction === 'open' ? 'true' : nothing}
+          ?data-words=${words} ?data-single=${single} ?data-tight=${this.tight} .style=${`--_n: ${columns.length - own.length}; --_own: ${own.length ? `calc(${own.join(' + ')})` : '0px'}`}
           @keydown=${this.onKeydown} @focusin=${this.onFocusin}>
-          <colgroup><col class="w-head">${columns.map(() => html`<col class="w-cell">`)}${end ? html`<col class="w-end">` : nothing}</colgroup>
+          <colgroup><col class="w-head">${widths.map((w) => html`<col class="w-cell" .style=${w === undefined ? '' : `inline-size: ${w}`}>`)}${end ? html`<col class="w-end">` : nothing}</colgroup>
           <thead><tr>
             <th class="corner" scope="col"><slot name="corner">${this.corner}</slot></th>
             ${columns.map((c) => this.renderColumnHeader(c))}

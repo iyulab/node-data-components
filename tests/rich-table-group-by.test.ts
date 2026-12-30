@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, afterEach, expect } from 'vitest';
+import { nothing } from 'lit';
 import '../src/components/u-rich-table/URichTable';
 import { groupRows } from '../src/components/u-rich-table/utils/client-data';
 import type { RichTableGroup } from '../src/components/u-rich-table/types';
@@ -18,7 +19,7 @@ type Table = HTMLElement & {
   page: number;
   groupBy?: string;
   groupOrder: 'first' | 'value';
-  groupRenderer?: (group: RichTableGroup) => string;
+  groupRenderer?: (group: RichTableGroup) => string | null | undefined | typeof nothing;
   sortCriteria: { key: string; direction: 'asc' | 'desc' }[];
   layout: 'auto' | 'table' | 'cards';
   updateComplete: Promise<unknown>;
@@ -127,6 +128,23 @@ describe('u-rich-table groupBy', () => {
     expect(body(el)).toEqual(['# ref: 4', 'Alpha', 'Charlie', '# gen: 7', 'Bravo', 'Echo', '# mag: 4', 'Delta']);
     expect(seen.map(g => [g.key, g.value, g.count])).toEqual([['kind', 'ref', 2], ['kind', 'gen', 2], ['kind', 'mag', 1]]);
   });
+
+  it.each([['nothing', nothing], ['null', null], ['undefined', undefined], ['an empty string', '']])(
+    'a group whose groupRenderer returns %s has no heading, in the table and in cards', async (_, empty) => {
+      for (const layout of ['table', 'cards'] as const) {
+        const t = document.createElement('u-rich-table') as unknown as Table;
+        t.layout = layout;
+        t.columns = COLUMNS;
+        t.data = ROWS;
+        t.groupBy = 'kind';
+        t.groupRenderer = (g) => (g.value === 'gen' ? 'a gap' : (empty as typeof nothing | null));
+        document.body.append(t);
+        await t.updateComplete;
+        const headings = [...t.shadowRoot!.querySelectorAll('.group-row, .group-heading')];
+        expect(headings.map((h) => h.textContent!.trim()), layout).toEqual(['a gap', 'a gap']);
+        expect(t.shadowRoot!.querySelectorAll(layout === 'table' ? 'tbody tr:not(.group-row)' : '.card').length).toBe(ROWS.length);
+      }
+    });
 
   it('the heading spans the whole row and is not a keyboard cell', async () => {
     const el = await mount({ dataMode: 'client', groupBy: 'kind' });

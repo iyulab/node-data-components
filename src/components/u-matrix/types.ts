@@ -1,3 +1,5 @@
+import type { TemplateResult } from 'lit';
+
 /** The shape a choice is drawn with: a filled circle with a check, a half-filled circle, a bar, an empty circle. */
 export type MatrixGlyph = 'check' | 'half' | 'dash' | 'ring';
 
@@ -18,6 +20,12 @@ export interface MatrixColumn {
   label: string;
   /** Lines under the name — a count, where the column gets its values from. */
   notes?: string[];
+  /** Its width as a CSS length (`'44px'`, `'3rem'`), for a column that needs less room than the others, or more. */
+  width?: string;
+  /** Shaded all the way down — a day off, a column out of use. Say why in `notes`. */
+  shaded?: boolean;
+  /** The column that stands for now: today in a row of days. */
+  now?: boolean;
 }
 
 export interface MatrixRow {
@@ -27,6 +35,8 @@ export interface MatrixRow {
   hint?: string;
   /** The heading the row stands under. Rows of one group are drawn together, where the group's first row stands. */
   group?: string;
+  /** Drawn faded, with all its cells — it does not match what the reader asked for. */
+  faded?: boolean;
 }
 
 /**
@@ -37,8 +47,17 @@ export type MatrixMark = 'changed' | 'blocked' | 'conflict';
 
 /** What one cell shows. */
 export interface MatrixCell {
-  /** The `value` of the choice in force. */
-  value: string;
+  /** The `value` of the choice in force. Leave it out of a cell that has `content` and no choices. */
+  value?: string;
+  /**
+   * What the cell shows in place of the choice's shape: a few short lines, no controls (the cell is a button). A template
+   * is drawn in the shadow root — style it with inline custom properties or `stylesheets`.
+   */
+  content?: TemplateResult | string;
+  /** The words for `content` in the accessible name. A string `content` is its own. */
+  name?: string;
+  /** Drawn faded: it does not match what the reader asked for. */
+  faded?: boolean;
   /** The value comes from elsewhere (a parent, a default) and is not set on this cell: drawn paler, without the dot. */
   inherited?: boolean;
   /** The choice ticked in the list, when it is not `value` — a cell set to «inherit» shows the value it gets. */
@@ -70,6 +89,12 @@ export interface MatrixCellChangeDetail {
   column: string;
   /** The choice that was picked. */
   value: string;
+}
+
+/** Detail of `cell-open`. */
+export interface MatrixCellOpenDetail {
+  row: string;
+  column: string;
 }
 
 /** Detail of `column-select`. */

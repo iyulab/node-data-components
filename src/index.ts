@@ -44,4 +44,4 @@ export type { ColumnAggregate } from './components/u-rich-table/utils/aggregate'
 export type { PickerItem } from './components/u-record-picker/types';
 export type { SourceFact, SourcePassage } from './components/u-source-facts/types';
 export type { HistogramBin, HistogramRange, HistogramRangeDetail, HistogramSeries, HistogramTone } from './components/u-histogram/types';
-export type { MatrixCell, MatrixCellChangeDetail, MatrixChoice, MatrixColumn, MatrixColumnSelectDetail, MatrixEndColumn, MatrixGlyph, MatrixGroupToggleDetail, MatrixMark, MatrixNotice, MatrixRow } from './components/u-matrix/types';
+export type { MatrixCell, MatrixCellChangeDetail, MatrixCellOpenDetail, MatrixChoice, MatrixColumn, MatrixColumnSelectDetail, MatrixEndColumn, MatrixGlyph, MatrixGroupToggleDetail, MatrixMark, MatrixNotice, MatrixRow } from './components/u-matrix/types';

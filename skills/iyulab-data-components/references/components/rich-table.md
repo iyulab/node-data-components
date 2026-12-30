@@ -295,7 +295,9 @@ page — order the query by the grouping column. Values compare as text; empty v
 The heading spans the row as a row header (`th scope="rowgroup"`, part `group-row`) and is not a grid cell: the arrow keys go
 from the last row of a group to the first of the next. Cards draw it as an item before the group's cards (part
 `group-heading`). `groupRenderer` gets `{ key, value, rows, count }` (`RichTableGroup`) — `rows` is the whole group in client
-mode, this page's run in server mode; a column's `render` is not asked for the heading. Groups do not fold.
+mode, this page's run in server mode; a column's `render` is not asked for the heading. A group it returns nothing for
+(`nothing`, `null`, `undefined`, `''`) has no heading, so a line can stand only where something is to be said — a gap in the
+numbers, «new from here». Groups do not fold.
 
 ---
 
@@ -393,7 +395,7 @@ The pager is `u-pagination` (`@iyulab/components`) — the same pager a list use
 | `renderCard` | `(row, index) => TemplateResult \| HTMLElement \| string` | — | | Draws one row's card in place of the default (the shape `u-data-view` takes). In `URichTableReact` it may also return a `ReactNode`, mounted per row while the row is drawn as a card |
 | `groupBy` | `string` | — | | Groups the rows by this column's value, a heading row before each group (attribute `group-by`) — see *Grouping rows* |
 | `groupOrder` | `'first'\|'value'` | `'first'` | | Order of the groups in client mode: where each value first appears, or by value (attribute `group-order`) |
-| `groupRenderer` | `(group: RichTableGroup) => TemplateResult \| HTMLElement \| string` | — | | Draws a group heading in place of the value and count. In `URichTableReact` it may also return a `ReactNode` |
+| `groupRenderer` | `(group: RichTableGroup) => TemplateResult \| HTMLElement \| string \| nothing \| null \| undefined` | — | | Draws a group heading in place of the value and count; an empty result draws none. In `URichTableReact` it may also return a `ReactNode` |
 
 ## CSS Parts
 
