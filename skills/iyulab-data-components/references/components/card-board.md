@@ -116,7 +116,7 @@ selectable and stops moves and actions, for a board that may be out of date.
 | `tip` | `(card, column) => BoardTip` | — | — | The words where a card would stand, `{ text, tone? }`. Default: «Put it here» or «No room» (property only) |
 | `question` | `BoardQuestion \| null` | `null` | — | `{ column, card?, title, text?, choices, cancelLabel? }` — what a column asks (property only) |
 | `selected` | `string \| null` | `null` | — | The selected card |
-| `column` | `string` | the first | — | The column in view in the narrow view |
+| `column` | `string` | — | — | The column in view in the narrow view; the first one until it is set |
 | `readonly` | `boolean` | `false` | ✓ | Cards are selected, not moved |
 | `level` | `number` | `2` | — | Heading level of the column names (`2`–`5`); groups in a column are one deeper |
 | `loading` | `boolean` | `false` | ✓ | Placeholders in place of the cards |
