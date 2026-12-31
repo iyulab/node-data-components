@@ -148,7 +148,7 @@ export const styles = css`
   }
   .c[data-unknown],
   :host(:dir(rtl)) .c[data-unknown] {
-    background: repeating-linear-gradient(135deg, var(--_well) 0 3px, var(--_face) 3px 6px);
+    background: repeating-linear-gradient(135deg in srgb, var(--_well) 0 3px, var(--_face) 3px 6px);
     cursor: default;
   }
   button.c:hover:not([aria-disabled]) {

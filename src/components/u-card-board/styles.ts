@@ -288,7 +288,7 @@ export const styles = css`
     content: '';
     flex: 1;
     block-size: 6px;
-    background: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 5px);
+    background: repeating-linear-gradient(135deg in srgb, currentColor 0 2px, transparent 2px 5px);
     opacity: 0.55;
   }
   .group {

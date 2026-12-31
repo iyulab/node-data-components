@@ -25,6 +25,8 @@
 
 ### Fixed
 
+- **Stripes of `u-schedule-board`, `u-card-board` and `u-floor-plan` keep their shape in Firefox** when a theme gives their colours with
+  `color-mix()` or `oklch()`; most stripes were missing.
 - **`focus()` works on an element that was just added**, as it does on a native one (`u-matrix`, `u-card-board`, `u-floor-plan`, `u-schedule-board`). It waited for nothing and did nothing,
   without an error, until the first render had made the control inside. Needs `@iyulab/components` of the same release.
 

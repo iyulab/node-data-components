@@ -251,7 +251,7 @@ export const styles = css`
     border: 1.5px solid var(--_bad);
     box-sizing: border-box;
     border-radius: 4px;
-    background: repeating-linear-gradient(135deg, var(--_bad) 0 2px, transparent 2px 6px);
+    background: repeating-linear-gradient(135deg in srgb, var(--_bad) 0 2px, transparent 2px 6px);
     opacity: 0.8;
   }
   .lane .marker {
@@ -608,7 +608,7 @@ export const styles = css`
     background: color-mix(in srgb, var(--_ink) var(--_load), var(--_well));
   }
   .cell[data-closed] {
-    background: repeating-linear-gradient(135deg, var(--u-border-color, #E0E0E0) 0 1.5px, transparent 1.5px 6px);
+    background: repeating-linear-gradient(135deg in srgb, var(--u-border-color, #E0E0E0) 0 1.5px, transparent 1.5px 6px);
   }
   .cell[data-bad]::after {
     content: '';
